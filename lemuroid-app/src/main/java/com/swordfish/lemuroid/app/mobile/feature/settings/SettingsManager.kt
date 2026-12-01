@@ -50,10 +50,26 @@ class SettingsManager(private val context: Context, sharedPreferences: Lazy<Shar
             if (hasOwnSettings && own.isNotEmpty()) own else screenFilter()
         }
 
-    // HD mode (an upscaling filter that smooths pixel art) and the old immersive mode switch were removed from
-    // Settings; they stay off even for players who had switched them on before.
-    @Suppress("RedundantSuspendModifier")
-    suspend fun hdMode() = false
+    suspend fun screenSize() = stringPreference(R.string.pref_key_screen_size, "original")
+
+    /** The screen size of [game]: its own one when it has settings of its own, otherwise the global one. */
+    suspend fun screenSize(game: Game): String =
+        withContext(Dispatchers.IO) {
+            val hasOwnSettings =
+                sharedPreferences
+                    .getBoolean(CoreVariablesManager.computeGameSettingsEnabledKey(game.systemId, game.fileName), false)
+                    .asFlow()
+                    .first()
+            val own =
+                sharedPreferences
+                    .getString(CoreVariablesManager.computeGameScreenSizeKey(game.systemId, game.fileName), "")
+                    .asFlow()
+                    .first()
+            if (hasOwnSettings && own.isNotEmpty()) own else screenSize()
+        }
+
+    /** HD mode (Settings > General): Lemuroid's upscaling filter, used instead of the display filter. */
+    suspend fun hdMode() = booleanPreference(R.string.pref_key_hd_mode, false)
 
     suspend fun viewportAlignment() = stringPreference(R.string.pref_key_viewport_alignment, "center")
 
@@ -76,6 +92,9 @@ class SettingsManager(private val context: Context, sharedPreferences: Lazy<Shar
 
     /** Blur fill: the black space around the game filled with a blur of the picture. Off unless switched on. */
     suspend fun blurFill() = booleanPreference(R.string.pref_key_blur_fill, false)
+
+    /** Ask before leaving a game from Back or the exit button. On unless switched off. */
+    suspend fun confirmExit() = booleanPreference(R.string.pref_key_confirm_exit, true)
 
     suspend fun cacheSizeBytes() =
         stringPreference(

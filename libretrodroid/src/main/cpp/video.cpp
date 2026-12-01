@@ -274,6 +274,11 @@ void Video::updateViewportAlignment(unsigned int viewportAlignment) {
     isDirty = true;
 }
 
+void Video::updateStretch(bool stretch) {
+    videoLayout.updateStretch(stretch);
+    isDirty = true;
+}
+
 void Video::updateScreenRegions(const std::vector<VideoLayout::ScreenRegion>& regions) {
     videoLayout.updateScreenRegions(regions);
     isDirty = true;

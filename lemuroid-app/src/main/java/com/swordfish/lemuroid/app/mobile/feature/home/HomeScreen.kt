@@ -7,8 +7,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,14 +59,22 @@ fun HomeNotices(
     LaunchedEffect(Unit) { AppUpdater.checkAutomatically(applicationContext) }
 
     val state = viewModel.getViewStates().collectAsState(HomeViewModel.UIState()).value
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Sideways, the cards stay clear of the navigation buttons and the camera, so their buttons (the update
+    // notice's X) can be tapped.
+    Column(
+        modifier =
+            modifier.windowInsetsPadding(
+                WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
+            ),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         UpdateNotice()
         AnimatedVisibility(state.showRomsAccessLostCard) {
             HomeNotification(
                 titleId = R.string.home_roms_access_lost_title,
                 messageId = R.string.home_roms_access_lost_message,
                 actionId = R.string.home_roms_access_lost_action,
-                onAction = { viewModel.changeLocalStorageFolder(context) },
+                onAction = { viewModel.chooseLostFolderAgain(context) },
                 enabled = !state.indexInProgress,
             )
         }

@@ -25,6 +25,7 @@
 #include <oboe/FifoBuffer.h>
 
 #include "resamplers/linearresampler.h"
+#include "resamplers/streamresampler.h"
 #include "resamplers/wsolastretcher.h"
 
 namespace libretrodroid {
@@ -45,6 +46,10 @@ private:
 
     const AudioLatencySettings DEFAULT_LATENCY_SETTINGS { 8, false };
     const AudioLatencySettings LOW_LATENCY_SETTINGS { 4, true };
+
+    // Rates Android plays directly; outside them the stream keeps the device rate and we convert.
+    static constexpr int32_t MIN_STREAM_SAMPLE_RATE = 8000;
+    static constexpr int32_t MAX_STREAM_SAMPLE_RATE = 192000;
 
 public:
     Audio(int32_t sampleRate, double refreshRate, bool preferLowLatencyAudio);
@@ -81,6 +86,7 @@ private:
     const double maxi = 0.02;
 
     LinearResampler resampler;
+    StreamResampler streamResampler;
     WsolaStretcher wsolaStretcher;
     std::unique_ptr<oboe::FifoBuffer> fifoBuffer = nullptr;
     std::unique_ptr<int16_t[]> temporaryAudioBuffer = nullptr;

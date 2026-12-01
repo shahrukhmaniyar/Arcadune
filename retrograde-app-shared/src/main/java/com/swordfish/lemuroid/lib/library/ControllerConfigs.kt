@@ -478,7 +478,11 @@ object ControllerConfigs {
             R.string.controller_default,
             TouchControllerID.DREAMCAST,
             allowTouchRotation = true,
-            libretroDescriptor = "Dreamcast Controller",
+            // Flycast calls its pad "Controller" (id 1, the standard joypad), not "Dreamcast Controller": with no
+            // match the pad type was never set, and the memory card (VMU) was never plugged in, so games found
+            // no VMU and could not save. Matched by id now, whatever the core names it.
+            libretroId = 1,
+            libretroDescriptor = "Controller",
             tiltConfigurations =
                 listOf(
                     TILT_CONFIGURATION_DISABLED,

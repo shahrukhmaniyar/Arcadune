@@ -54,7 +54,9 @@ void VideoLayout::updateForegroundVertices() {
 
     float scaleX = viewportRect.getWidth();
     float scaleY = viewportRect.getHeight();
-    if (contentAspect > screenAspect) {
+    if (stretch) {
+        // The "Stretch" screen size: keep the whole viewport on both axes.
+    } else if (contentAspect > screenAspect) {
         scaleY *= screenAspect / contentAspect;
     } else {
         scaleX *= contentAspect / screenAspect;
@@ -194,6 +196,12 @@ void VideoLayout::updateViewportAlignment(unsigned int viewportAlignment) {
     LOGD("Updated viewport alignment to : %d", viewportAlignment);
 
     this->viewportAlignment = viewportAlignment;
+    updateBuffers();
+}
+
+void VideoLayout::updateStretch(bool stretch) {
+    if (this->stretch == stretch) return;
+    this->stretch = stretch;
     updateBuffers();
 }
 

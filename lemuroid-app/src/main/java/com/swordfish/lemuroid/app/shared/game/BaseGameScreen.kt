@@ -1,6 +1,8 @@
 package com.swordfish.lemuroid.app.shared.game
 
+import android.view.KeyEvent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,7 +23,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ArcaduneColors
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ArcaduneDialog
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ArcadunePillButton
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelRetroGameView
 import kotlinx.coroutines.delay
 
@@ -58,6 +70,61 @@ fun BaseGameScreen(
         ) {
             LoadingIndicator(gameState)
         }
+    }
+
+    val askingToExit by viewModel.exitQuestion.collectAsState()
+    if (askingToExit) {
+        ExitQuestion(onAnswer = viewModel::answerExitQuestion)
+    }
+}
+
+/** "Leave the game?": by touch, or with a gamepad (A leaves, B or Back keeps playing). */
+@Composable
+private fun ExitQuestion(onAnswer: (leave: Boolean) -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    ArcaduneDialog(
+        onDismissRequest = { onAnswer(false) },
+        title = { Text(text = stringResource(R.string.game_exit_question_title)) },
+        maxWidth = 400.dp,
+        scrollable = false,
+        modifier =
+            Modifier
+                .focusRequester(focus)
+                .focusable()
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyUp) return@onPreviewKeyEvent false
+                    when (event.nativeKeyEvent.keyCode) {
+                        KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                            onAnswer(true)
+                            true
+                        }
+                        KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_ESCAPE -> {
+                            onAnswer(false)
+                            true
+                        }
+                        else -> false
+                    }
+                },
+        dismissButton = {
+            ArcadunePillButton(
+                label = stringResource(R.string.game_exit_question_stay),
+                onClick = { onAnswer(false) },
+            )
+        },
+        confirmButton = {
+            ArcadunePillButton(
+                label = stringResource(R.string.game_exit_question_leave),
+                highlighted = true,
+                onClick = { onAnswer(true) },
+            )
+        },
+    ) {
+        Text(
+            text = stringResource(R.string.game_exit_question_message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = ArcaduneColors.OnSurfaceDim,
+        )
     }
 }
 

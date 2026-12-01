@@ -80,6 +80,25 @@ class GLRetroView(
         LibretroDroid.setViewportAlignment(value.value)
     }
 
+    /** While true the game stands still (no frames run), for example while a question is on screen. */
+    @Volatile
+    var emulationHeld: Boolean = false
+
+    /**
+     * The shape the picture is drawn with: below 0 the game's own, 0 stretched over the whole viewport,
+     * above 0 that width / height ratio (4:3 is 1.333). Always sent, even when unchanged here: the native
+     * side outlives this view and may still hold the last game's.
+     */
+    var aspectRatioOverride: Float by Delegates.observable(-1f) { _, _, value ->
+        if (Thread.currentThread().name.startsWith("GLThread")) {
+            LibretroDroid.setAspectRatioOverride(value)
+        } else {
+            queueEvent {
+                LibretroDroid.setAspectRatioOverride(value)
+            }
+        }
+    }
+
     /**
      * Whether the blurred picture of the immersive mode is drawn behind the game (only has an effect
      * when the view was created with [GLRetroViewData.immersiveMode]). Lets a skin that covers the
@@ -502,7 +521,7 @@ class GLRetroView(
     inner class Renderer : GLSurfaceView.Renderer {
         override fun onDrawFrame(gl: GL10) =
             catchExceptions {
-                if (isEmulationReady) {
+                if (isEmulationReady && !emulationHeld) {
                     LibretroDroid.step(this@GLRetroView)
                     lifecycle?.coroutineScope?.launch {
                         retroGLEventsSubject.emit(GLRetroEvents.FrameRendered)

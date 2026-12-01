@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FilterVintage
 import androidx.compose.material.icons.filled.FormatColorFill
+import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Functions
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.GridOn
@@ -118,6 +119,7 @@ import com.swordfish.lemuroid.app.shared.achievements.HardcorePolicy
 import com.swordfish.lemuroid.app.shared.achievements.RetroAchievementsSessionHolder
 import com.swordfish.lemuroid.app.shared.coreoptions.CoreOptionsPreferenceHelper
 import com.swordfish.lemuroid.app.shared.coreoptions.LemuroidCoreOption
+import com.swordfish.lemuroid.app.shared.game.viewmodel.ScreenSize
 import com.swordfish.lemuroid.app.shared.settings.ControllerConfigsManager
 import com.swordfish.lemuroid.app.utils.android.settings.booleanPreferenceState
 import com.swordfish.lemuroid.app.utils.android.settings.indexPreferenceState
@@ -133,6 +135,8 @@ internal sealed interface GameSettingSelection {
 
     data object DisplayFilter : GameSettingSelection
 
+    data object ScreenSizeChoice : GameSettingSelection
+
     data class CoreOption(val index: Int) : GameSettingSelection
 
     data class Controller(val port: Int) : GameSettingSelection
@@ -145,6 +149,7 @@ internal sealed interface GameSettingSelection {
                         null -> null
                         Scope -> "scope"
                         DisplayFilter -> "filter"
+                        ScreenSizeChoice -> "size"
                         is CoreOption -> "core:${selection.index}"
                         is Controller -> "ctrl:${selection.port}"
                     }
@@ -153,6 +158,7 @@ internal sealed interface GameSettingSelection {
                     when {
                         raw == "scope" -> Scope
                         raw == "filter" -> DisplayFilter
+                        raw == "size" -> ScreenSizeChoice
                         raw.startsWith("core:") -> raw.removePrefix("core:").toIntOrNull()?.let(::CoreOption)
                         raw.startsWith("ctrl:") -> raw.removePrefix("ctrl:").toIntOrNull()?.let(::Controller)
                         else -> null
@@ -262,10 +268,20 @@ internal fun GameMenuCoreOptionsScreen(
                                     CoreVariablesManager.computeSharedPreferenceKey(option, game.systemId)
                                 }
                             }
-                            ScreenFilterTile(
-                                context,
-                                if (gameOnly.value) gameScreenFilterKey(game) else globalScreenFilterKey(context),
-                            ) { onOpenSetting(GameSettingSelection.DisplayFilter) }
+                            // HD mode (Settings > General) replaces the display filter, so the filter is hidden.
+                            val hdMode = booleanPreferenceState(stringResource(R.string.pref_key_hd_mode), false)
+                            if (!hdMode.value) {
+                                ScreenFilterTile(
+                                    context,
+                                    if (gameOnly.value) gameScreenFilterKey(game) else globalScreenFilterKey(context),
+                                ) { onOpenSetting(GameSettingSelection.DisplayFilter) }
+                            }
+                            if (ScreenSize.appliesTo(game.systemId)) {
+                                ScreenSizeTile(
+                                    context,
+                                    if (gameOnly.value) gameScreenSizeKey(game) else globalScreenSizeKey(context),
+                                ) { onOpenSetting(GameSettingSelection.ScreenSizeChoice) }
+                            }
                             CoreOptionTiles(allOptions, coreDefaults, gameOnly.value, context, keyOf, onOpenSetting)
                         }
                         ControllerTiles(
@@ -332,6 +348,28 @@ private fun SettingChoicePage(
             val icons = remember(values) { values.map(::screenFilterChoiceIcon) }
             GameMenuChoiceScreen(
                 title = stringResource(R.string.display_filter),
+                choices = choices,
+                icons = icons,
+                selected = state.value,
+            ) { index ->
+                state.value = index
+                onSettingApplied()
+            }
+        }
+
+        GameSettingSelection.ScreenSizeChoice -> {
+            val values =
+                remember(context) { context.resources.getStringArray(R.array.pref_key_screen_size_values).toList() }
+            val choices =
+                remember(context) {
+                    context.resources.getStringArray(R.array.pref_key_screen_size_display_names).toList()
+                }
+            if (values.isEmpty()) return
+            val preferenceKey = if (gameOnly.value) gameScreenSizeKey(game) else globalScreenSizeKey(context)
+            val state = indexPreferenceState(preferenceKey, values.first(), values)
+            val icons = remember(values) { values.map(::screenSizeChoiceIcon) }
+            GameMenuChoiceScreen(
+                title = stringResource(R.string.settings_title_screen_size),
                 choices = choices,
                 icons = icons,
                 selected = state.value,
@@ -566,6 +604,14 @@ private fun gameScreenFilterKey(game: Game) =
         game.fileName,
     )
 
+private fun globalScreenSizeKey(context: Context) = context.getString(R.string.pref_key_screen_size)
+
+private fun gameScreenSizeKey(game: Game) =
+    CoreVariablesManager.computeGameScreenSizeKey(
+        game.systemId,
+        game.fileName,
+    )
+
 private fun copySystemSettingsToGame(
     context: Context,
     game: Game,
@@ -578,6 +624,10 @@ private fun copySystemSettingsToGame(
         putString(
             gameScreenFilterKey(game),
             preferences.getString(globalScreenFilterKey(context), null) ?: filterValues.firstOrNull().orEmpty(),
+        )
+        putString(
+            gameScreenSizeKey(game),
+            preferences.getString(globalScreenSizeKey(context), null) ?: "original",
         )
         for (option in options) {
             val values = option.getEntriesValues()
@@ -929,6 +979,32 @@ private fun screenFilterChoiceIcon(rawValue: String): ImageVector =
         "lcd" -> Icons.Filled.GridOn
         else -> Icons.Filled.ColorLens
     }
+
+private fun screenSizeChoiceIcon(rawValue: String): ImageVector =
+    when (rawValue) {
+        "original" -> Icons.Filled.Crop
+        "stretch" -> Icons.Filled.Fullscreen
+        else -> Icons.Filled.AspectRatio
+    }
+
+@Composable
+private fun ScreenSizeTile(
+    context: Context,
+    preferenceKey: String,
+    onClick: () -> Unit,
+) {
+    val values = remember(context) { context.resources.getStringArray(R.array.pref_key_screen_size_values).toList() }
+    val items =
+        remember(context) { context.resources.getStringArray(R.array.pref_key_screen_size_display_names).toList() }
+    if (values.isEmpty()) return
+    ListSettingTile(
+        title = stringResource(R.string.settings_title_screen_size),
+        items = items,
+        state = indexPreferenceState(preferenceKey, values.first(), values),
+        icon = Icons.Filled.Fullscreen,
+        onClick = onClick,
+    )
+}
 
 private val DISABLED_RAW_VALUES = setOf("off", "disabled", "none", "false", "0", "<default>")
 

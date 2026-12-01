@@ -606,7 +606,7 @@ class BaseGameScreenViewModel(
         }
     }
 
-    /** Opens the pause menu on system Back if the touch Menu button was hidden, otherwise exits cleanly. */
+    /** Opens the pause menu on system Back if the touch Menu button was hidden, otherwise asks to exit. */
     fun onSystemBackPressed() {
         if (touchMenuHidden.value) {
             if (loadingState.value) return
@@ -614,7 +614,7 @@ class BaseGameScreenViewModel(
                 sideEffects.showMenu(tilt, inputs)
             }
         } else {
-            requestFinish()
+            askToExit()
         }
     }
 
@@ -622,7 +622,38 @@ class BaseGameScreenViewModel(
         val wasPressed = exitButtonPressed
         exitButtonPressed = pressed
         if (!pressed && wasPressed) {
+            askToExit()
+        }
+    }
+
+    private val exitQuestionState = MutableStateFlow(false)
+
+    /** True while "Leave the game?" is on screen (the game stands still meanwhile). */
+    val exitQuestion: StateFlow<Boolean> = exitQuestionState.asStateFlow()
+
+    /**
+     * Back and the skin's exit button ask first (Settings can turn that off), so a stray tap doesn't end the
+     * game. Quit in the game menu is already a deliberate choice and leaves straight away.
+     */
+    fun askToExit() {
+        if (loadingState.value || exitQuestionState.value) return
+        viewModelScope.launch {
+            if (!settingsManager.confirmExit()) {
+                requestFinish()
+                return@launch
+            }
+            retroGameView.retroGameView?.emulationHeld = true
+            exitQuestionState.value = true
+        }
+    }
+
+    fun answerExitQuestion(leave: Boolean) {
+        if (!exitQuestionState.value) return
+        exitQuestionState.value = false
+        if (leave) {
             requestFinish()
+        } else {
+            retroGameView.retroGameView?.emulationHeld = false
         }
     }
 

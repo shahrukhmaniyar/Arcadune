@@ -40,12 +40,16 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import kotlin.time.Duration.Companion.seconds
@@ -79,6 +83,19 @@ class GameViewModelRetroGameView(
     // The running game and its screen filter, so options changed in the game menu can be applied.
     private var currentGame: Game? = null
     private var currentScreenFilter: String? = null
+    private val screenSizeState = MutableStateFlow("original")
+    private var currentScreenSize: String
+        get() = screenSizeState.value
+        set(value) {
+            screenSizeState.value = value
+        }
+
+    /**
+     * The picture shape chosen in Screen size, as [ScreenSize.ratioOf] gives it: the skin shapes its screen
+     * window with it, and the emulator draws the game in that window with the same shape.
+     */
+    val pictureRatio: StateFlow<Float> =
+        screenSizeState.map { ScreenSize.ratioOf(it, system.id.dbname) }.stateIn(scope, SharingStarted.Eagerly, -1f)
 
     private val retroGameViewFlow = MutableStateFlow<GLRetroView?>(null)
     var retroGameView: GLRetroView? by MutableStateProperty(retroGameViewFlow)
@@ -104,6 +121,7 @@ class GameViewModelRetroGameView(
         val filter = settingsManager.screenFilter(game)
         currentGame = game
         currentScreenFilter = filter
+        currentScreenSize = settingsManager.screenSize(game)
         val hdMode = settingsManager.hdMode()
         val hdModeQuality = settingsManager.hdModeQuality()
         val alignment = settingsManager.viewportAlignment()
@@ -182,6 +200,7 @@ class GameViewModelRetroGameView(
                 .apply {
                     isFocusable = false
                     isFocusableInTouchMode = false
+                    aspectRatioOverride = ScreenSize.ratioOf(currentScreenSize, system.id.dbname)
                 }
 
         if (!system.hasTouchScreen) {
@@ -346,6 +365,11 @@ class GameViewModelRetroGameView(
     /** Applies a screen filter chosen in the game menu (for example one for this game only). */
     private suspend fun updateScreenFilter() {
         val game = currentGame ?: return
+        val size = settingsManager.screenSize(game)
+        if (size != currentScreenSize) {
+            currentScreenSize = size
+            retroGameView?.aspectRatioOverride = ScreenSize.ratioOf(size, system.id.dbname)
+        }
         val filter = settingsManager.screenFilter(game)
         if (filter == currentScreenFilter) return
         currentScreenFilter = filter

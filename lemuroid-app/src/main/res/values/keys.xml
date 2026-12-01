@@ -60,6 +60,33 @@
         <item>@string/shader_filter_names_lcd</item>
     </string-array>
 
+    <string-array translatable="false" name="hd_mode_quality_names">
+        <item>@string/hd_mode_quality_low</item>
+        <item>@string/hd_mode_quality_medium</item>
+        <item>@string/hd_mode_quality_high</item>
+    </string-array>
+
+    <string name="pref_key_screen_size" translatable="false">screen_size</string>
+    <string name="pref_key_confirm_exit" translatable="false">confirm_exit</string>
+
+    <string-array translatable="false" name="pref_key_screen_size_values">
+        <item>original</item>
+        <item>stretch</item>
+        <item>4_3</item>
+        <item>16_9</item>
+        <item>3_2</item>
+        <item>1_1</item>
+    </string-array>
+
+    <string-array translatable="false" name="pref_key_screen_size_display_names">
+        <item>@string/screen_size_names_original</item>
+        <item>@string/screen_size_names_stretch</item>
+        <item>@string/screen_size_names_4_3</item>
+        <item>@string/screen_size_names_16_9</item>
+        <item>@string/screen_size_names_3_2</item>
+        <item>@string/screen_size_names_1_1</item>
+    </string-array>
+
     <string-array translatable="false" name="pref_key_viewport_alignment_values">
         <item>top</item>
         <item>center</item>

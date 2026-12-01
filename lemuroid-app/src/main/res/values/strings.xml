@@ -11,6 +11,10 @@
     <string name="stop">Stop</string>
     <string name="none">None</string>
     <string name="directory">Directory</string>
+    <string name="settings_extra_folder">Also from</string>
+    <string name="settings_extra_folder_remove">Stop using this folder</string>
+    <string name="settings_add_folder">Add another folder</string>
+    <string name="settings_add_folder_description">Games in more places, like internal storage and an SD card</string>
     <string name="display_filter">Display filter</string>
     <string name="roms">ROMs</string>
     <string name="ok">OK</string>
@@ -34,8 +38,12 @@
     <string name="settings_title_maximum_cache_usage">Cache size limit</string>
 
     <string name="settings_title_hd_mode">HD mode</string>
-    <string name="settings_description_hd_mode">Apply post-processing upscaling filter</string>
+    <string name="settings_description_hd_mode">Smooths pixel art with an upscaling filter (replaces the display filter)</string>
     <string name="settings_description_hd_quality">Adjust the quality of HD mode</string>
+    <string name="hd_mode_quality_low">Low (fastest)</string>
+    <string name="hd_mode_quality_medium">Medium</string>
+    <string name="hd_mode_quality_high">High (needs a newer phone)</string>
+    <string name="display_filter_off_with_hd">Not used while HD mode is on</string>
 
     <string name="settings_title_viewport_alignment">Viewport alignment</string>
 
@@ -58,9 +66,16 @@
     <string name="settings_description_open_cores_selection">Select which core is associated to a system</string>
 
     <string name="settings_title_display_bios_info">BIOS</string>
-    <string name="settings_description_display_bios_info">Display detected and supported BIOS files</string>
-    <string name="settings_bios_category_detected">Detected</string>
-    <string name="settings_bios_category_not_detected">Supported</string>
+    <string name="settings_description_display_bios_info">See which BIOS files are found, or add one</string>
+    <string name="settings_bios_category_detected">Found</string>
+    <string name="settings_bios_category_not_detected">Not found yet</string>
+    <string name="bios_pick_title">Add BIOS files</string>
+    <string name="bios_pick_status">%1$d of %2$d BIOS files found</string>
+    <string name="bios_pick_message">BIOS files in your games folder (any subfolder) are found on every rescan. You can also pick them here from anywhere on your phone: Arcadune checks each file and keeps the ones it knows.</string>
+    <string name="bios_pick_action">Pick BIOS files</string>
+    <string name="bios_pick_importing">Adding…</string>
+    <string name="bios_pick_added">Added: %1$s</string>
+    <string name="bios_pick_unknown">%1$s is not a BIOS file Arcadune knows</string>
 
     <string name="settings_title_reset_settings">Factory reset</string>
     <string name="settings_description_reset_settings">Reset Arcadune to its factory settings</string>
@@ -165,6 +180,7 @@
     <string name="update_failed_install">Android could not install the update.</string>
     <string name="update_try_again">Try again</string>
     <string name="update_cancel">Cancel</string>
+    <string name="update_dismiss">Hide until the next version</string>
     <string name="theme_color_violet">Violet</string>
     <string name="theme_color_teal">Teal</string>
     <string name="theme_color_blue">Blue</string>
@@ -400,6 +416,21 @@
     <string name="shader_filter_names_smooth">Smooth</string>
     <string name="shader_filter_names_crt">CRT</string>
     <string name="shader_filter_names_lcd">LCD</string>
+
+    <string name="settings_title_screen_size">Screen size</string>
+    <string name="screen_size_names_original">Original</string>
+    <string name="screen_size_names_stretch">Stretch to fill</string>
+    <string name="screen_size_names_4_3">4:3</string>
+    <string name="screen_size_names_16_9">16:9</string>
+    <string name="screen_size_names_3_2">3:2</string>
+    <string name="screen_size_names_1_1">1:1</string>
+
+    <string name="game_exit_question_title">Leave the game?</string>
+    <string name="game_exit_question_message">Your in-game saves are kept. With Autosave on, Arcadune also saves right where you are.</string>
+    <string name="game_exit_question_stay">Keep playing</string>
+    <string name="game_exit_question_leave">Leave</string>
+    <string name="settings_title_confirm_exit">Ask before leaving a game</string>
+    <string name="settings_description_confirm_exit">Back and the exit button ask first, so a stray tap won\'t end your game</string>
 
     <string name="viewport_alignment_names_top">Top</string>
     <string name="viewport_alignment_names_center">Center</string>

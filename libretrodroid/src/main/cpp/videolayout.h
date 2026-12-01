@@ -53,6 +53,9 @@ public:
 
     void updateViewportAlignment(unsigned int viewportAlignment);
 
+    // Fills the whole viewport, ignoring the picture's own shape (the "Stretch" screen size).
+    void updateStretch(bool stretch);
+
     void updateRotation(float rotation);
 
     void updateScreenRegions(const std::vector<ScreenRegion>& regions);
@@ -175,6 +178,7 @@ private:
     bool bottomLeftOrigin = false;
     float rotation = 0.0F;
     float aspectRatio = 1;
+    bool stretch = false;
     Rect viewportRect = Rect(0.0F, 0.0F, 1.0F, 1.0F);
 
     unsigned screenWidth = 0;

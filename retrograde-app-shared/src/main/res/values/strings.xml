@@ -78,6 +78,7 @@
     <string name="setting_flycast_auto_skip_frame">Auto frameskip</string>
     <string name="setting_flycast_widescreen_hack">Widescreen hack</string>
     <string name="setting_flycast_alpha_sorting">Alpha sorting</string>
+    <string name="setting_flycast_port1_slot2">Controller slot 2 (rumble pack)</string>
     <string name="setting_flycast_threaded_rendering">Threaded rendering</string>
     <string name="setting_flycast_hle_bios">HLE BIOS</string>
 

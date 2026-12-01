@@ -117,5 +117,11 @@ class CoreVariablesManager(private val sharedPreferences: Lazy<SharedPreferences
             systemID: String,
             fileName: String,
         ): String = "${computeGamePrefix(systemID, fileName)}#screen_filter"
+
+        /** The screen size chosen for one game (String, one of the screen size values). */
+        fun computeGameScreenSizeKey(
+            systemID: String,
+            fileName: String,
+        ): String = "${computeGamePrefix(systemID, fileName)}#screen_size"
     }
 }

@@ -45,6 +45,15 @@ bool Audio::initializeStream() {
     builder.setDataCallback(this);
     builder.setErrorCallback(this);
 
+    // Play the sound at the core's own rate (GBA 65 kHz, Game Boy 32 kHz...) and let Android or Oboe convert it to
+    // the speaker's rate with a proper filtered resampler. Converting it here by straight-line interpolation made
+    // the sharp square waves of the GBA, Game Boy and arcade boards crackle (aliasing). What is left for our own
+    // resampler is the tiny speed correction that keeps the buffer half full, close to 1:1.
+    if (inputSampleRate >= MIN_STREAM_SAMPLE_RATE && inputSampleRate <= MAX_STREAM_SAMPLE_RATE) {
+        builder.setSampleRate(inputSampleRate);
+        builder.setSampleRateConversionQuality(oboe::SampleRateConversionQuality::High);
+    }
+
     if (audioLatencySettings->useLowLatencyStream) {
         builder.setPerformanceMode(oboe::PerformanceMode::LowLatency);
     } else {
@@ -61,6 +70,7 @@ bool Audio::initializeStream() {
         temporaryAudioBuffer = std::make_unique<int16_t[]>(maxTempStereoFrames * 2);
         streamRateScratchBuffer = std::make_unique<int16_t[]>(maxTempStereoFrames * 2);
         wsolaStretcher.configure(stream->getSampleRate());
+        streamResampler.reset();
         framesToSubmit = 0.0;
         errorIntegral = 0.0;
         ffResamplerPrimed = false;
@@ -168,6 +178,7 @@ oboe::DataCallbackResult Audio::onAudioReady(oboe::AudioStream *oboeStream, void
             }
 
             wsolaStretcher.reset();
+            streamResampler.reset();
             wasFastForwarding = false;
         }
 
@@ -186,7 +197,7 @@ oboe::DataCallbackResult Audio::onAudioReady(oboe::AudioStream *oboeStream, void
 
         if (currentFramesToSubmit > 0) {
             fifoBuffer->readNow(temporaryAudioBuffer.get(), currentFramesToSubmit * 2);
-            resampler.resample(temporaryAudioBuffer.get(), currentFramesToSubmit, outputArray, numFrames);
+            streamResampler.resample(temporaryAudioBuffer.get(), currentFramesToSubmit, outputArray, numFrames);
         } else {
             std::fill_n(outputArray, numFrames * 2, int16_t{0});
         }

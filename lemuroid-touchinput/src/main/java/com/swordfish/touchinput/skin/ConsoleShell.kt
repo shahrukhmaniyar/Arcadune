@@ -54,9 +54,12 @@ data class ScreenSpec(
      * in use and the controls are hidden): the core itself does not draw this arrangement (the DS sideways).
      */
     val cutsWithoutShell: Boolean = false,
+    /** Set, a single screen takes the whole [area] whatever its shape (the "Stretch to fill" screen size). */
+    val fill: Boolean = false,
 ) {
     /** The screens placed as big as they fit in [area], centred. */
     fun fitIn(area: Rect): List<Rect> {
+        if (fill && screens.size == 1) return listOf(area)
         val scale = minOf(area.width / width, area.height / height)
         val left = area.left + (area.width - width * scale) / 2
         val top = area.top + (area.height - height * scale) / 2
@@ -70,7 +73,21 @@ data class ScreenSpec(
         }
     }
 
+    /**
+     * This spec with the picture shape the player chose (Screen size): below 0 unchanged, 0 filling the screen
+     * area, above 0 that width / height ratio. Consoles with two screens keep their own arrangement.
+     */
+    fun withPictureRatio(ratio: Float): ScreenSpec =
+        when {
+            screens.size != 1 || srcScreens.size > 1 -> this
+            ratio == 0f -> copy(fill = true)
+            ratio > 0f -> single(ratio * RATIO_UNIT, RATIO_UNIT)
+            else -> this
+        }
+
     companion object {
+        private const val RATIO_UNIT = 1000f
+
         fun single(
             width: Float,
             height: Float,
@@ -340,6 +357,8 @@ fun ConsoleShell(
     val bodyArt = art?.body
 
     Canvas(modifier = modifier) {
+        // The Minimal skin has no console body, upright as sideways: only its outlined controls show.
+        if (palette == SkinPalettes.OUTLINE) return@Canvas
         val windowCorner = if (bodyTop == null && screenPanel != null) 0f else 4.dp.toPx()
         val screenUnionPath =
             if (screens.isEmpty()) {

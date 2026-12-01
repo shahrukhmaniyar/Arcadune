@@ -38,7 +38,7 @@
             app:seekBarIncrement="1"
             app:showSeekBarValue="false"
             app:iconSpaceReserved="false"
-            android:defaultValue="2"/>
+            android:defaultValue="1"/>
 
         <ListPreference
             android:key="@string/pref_key_shader_filter"
@@ -49,6 +49,22 @@
             app:entryValues="@array/pref_key_shader_filter_values"
             app:dependency="@string/pref_key_hd_mode"
             android:defaultValue="auto"/>
+
+        <ListPreference
+            android:key="@string/pref_key_screen_size"
+            android:title="@string/settings_title_screen_size"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true"
+            android:entries="@array/pref_key_screen_size_display_names"
+            app:entryValues="@array/pref_key_screen_size_values"
+            android:defaultValue="original"/>
+
+        <SwitchPreference
+            android:key="@string/pref_key_confirm_exit"
+            android:title="@string/settings_title_confirm_exit"
+            android:summary="@string/settings_description_confirm_exit"
+            app:iconSpaceReserved="false"
+            android:defaultValue="true"/>
 
     </PreferenceCategory>
 

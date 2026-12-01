@@ -11,13 +11,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.BlurOn
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeveloperBoard
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Memory
@@ -29,8 +33,11 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.outlined.CloudSync
+import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -64,9 +72,11 @@ import com.swordfish.lemuroid.app.utils.android.settings.LemuroidCardSettingsGro
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidLazySettingsPage
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
+import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsSlider
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsSwitch
 import com.swordfish.lemuroid.app.utils.android.settings.booleanPreferenceState
 import com.swordfish.lemuroid.app.utils.android.settings.indexPreferenceState
+import com.swordfish.lemuroid.app.utils.android.settings.intPreferenceState
 import com.swordfish.lemuroid.app.utils.android.stringListResource
 import com.swordfish.lemuroid.lib.achievements.RetroAchievementsPreferences
 import com.swordfish.lemuroid.lib.achievements.RetroAchievementsSettingsState
@@ -116,6 +126,8 @@ fun SettingsScreen(
             RomsSettings(
                 state = state,
                 onChangeFolder = { viewModel.changeLocalStorageFolder() },
+                onAddFolder = { viewModel.addStorageFolder() },
+                onRemoveFolder = { viewModel.removeStorageFolder(it) },
                 indexingInProgress = indexingInProgress,
                 scanInProgress = scanInProgress,
             )
@@ -335,14 +347,53 @@ private fun GeneralSettings(navController: NavController) {
         )
         ArcaduneRowDivider(startIndent = 68.dp)
         LemuroidSettingsSwitch(
+            icon = { ArcaduneIconBadge(icon = Icons.AutoMirrored.Filled.ExitToApp) },
+            state = booleanPreferenceState(R.string.pref_key_confirm_exit, true),
+            title = { Text(text = stringResource(id = R.string.settings_title_confirm_exit)) },
+            subtitle = { Text(text = stringResource(id = R.string.settings_description_confirm_exit)) },
+        )
+        ArcaduneRowDivider(startIndent = 68.dp)
+        LemuroidSettingsSwitch(
             icon = { ArcaduneIconBadge(icon = Icons.Filled.History) },
             state = booleanPreferenceState(R.string.pref_key_rewind, true),
             title = { Text(text = stringResource(id = R.string.settings_title_rewind)) },
             subtitle = { Text(text = stringResource(id = R.string.settings_description_rewind)) },
         )
         ArcaduneRowDivider(startIndent = 68.dp)
+        // HD mode (Lemuroid's upscaler) replaces the display filter while it is on, so the filter waits.
+        val hdMode = booleanPreferenceState(R.string.pref_key_hd_mode, false)
+        LemuroidSettingsSwitch(
+            icon = { ArcaduneIconBadge(icon = Icons.Filled.HighQuality) },
+            state = hdMode,
+            title = { Text(text = stringResource(id = R.string.settings_title_hd_mode)) },
+            subtitle = { Text(text = stringResource(id = R.string.settings_description_hd_mode)) },
+        )
+        ArcaduneRowDivider(startIndent = 68.dp)
+        val hdQuality = intPreferenceState(stringResource(R.string.pref_key_hd_mode_quality), 1)
+        val qualityNames = stringListResource(R.array.hd_mode_quality_names)
+        LemuroidSettingsSlider(
+            icon = {
+                ArcaduneIconBadge(
+                    icon = Icons.Filled.Tune,
+                    modifier = Modifier.alpha(if (hdMode.value) 1f else DISABLED_ICON_ALPHA),
+                )
+            },
+            state = hdQuality,
+            steps = 1,
+            valueRange = 0f..2f,
+            enabled = hdMode.value,
+            title = { Text(text = stringResource(id = R.string.settings_title_hd_quality)) },
+            subtitle = { Text(text = qualityNames.getOrElse(hdQuality.value.coerceIn(0, 2)) { "" }) },
+        )
+        ArcaduneRowDivider(startIndent = 68.dp)
         LemuroidSettingsList(
-            icon = { ArcaduneIconBadge(icon = Icons.Filled.Tv) },
+            enabled = !hdMode.value,
+            icon = {
+                ArcaduneIconBadge(
+                    icon = Icons.Filled.Tv,
+                    modifier = Modifier.alpha(if (hdMode.value) DISABLED_ICON_ALPHA else 1f),
+                )
+            },
             state =
                 indexPreferenceState(
                     R.string.pref_key_shader_filter,
@@ -350,7 +401,26 @@ private fun GeneralSettings(navController: NavController) {
                     stringListResource(R.array.pref_key_shader_filter_values).toList(),
                 ),
             title = { Text(text = stringResource(id = R.string.display_filter)) },
+            subtitle =
+                if (hdMode.value) {
+                    { Text(text = stringResource(id = R.string.display_filter_off_with_hd)) }
+                } else {
+                    null
+                },
+            useSelectedValueAsSubtitle = !hdMode.value,
             items = stringListResource(R.array.pref_key_shader_filter_display_names),
+        )
+        ArcaduneRowDivider(startIndent = 68.dp)
+        LemuroidSettingsList(
+            icon = { ArcaduneIconBadge(icon = Icons.Filled.Fullscreen) },
+            state =
+                indexPreferenceState(
+                    R.string.pref_key_screen_size,
+                    "original",
+                    stringListResource(R.array.pref_key_screen_size_values).toList(),
+                ),
+            title = { Text(text = stringResource(id = R.string.settings_title_screen_size)) },
+            items = stringListResource(R.array.pref_key_screen_size_display_names),
         )
         ArcaduneRowDivider(startIndent = 68.dp)
         LemuroidSettingsList(
@@ -378,11 +448,14 @@ private fun GeneralSettings(navController: NavController) {
 private fun RomsSettings(
     state: SettingsViewModel.State,
     onChangeFolder: () -> Unit,
+    onAddFolder: () -> Unit,
+    onRemoveFolder: (String) -> Unit,
     indexingInProgress: Boolean,
     scanInProgress: Boolean,
 ) {
     val context = LocalContext.current
     val currentDirectoryName = state.currentDirectoryName.ifBlank { stringResource(R.string.none) }
+    val hasMainFolder = state.currentDirectory.isNotBlank()
 
     LemuroidCardSettingsGroup(title = { Text(text = stringResource(id = R.string.roms)) }) {
         LemuroidSettingsMenuLink(
@@ -392,6 +465,39 @@ private fun RomsSettings(
             onClick = { onChangeFolder() },
             enabled = !indexingInProgress,
         )
+        // Extra games folders (for example one on an SD card), each with a button to stop using it.
+        state.extraFolders.forEach { folder ->
+            ArcaduneRowDivider(startIndent = 68.dp)
+            LemuroidSettingsMenuLink(
+                icon = { ArcaduneIconBadge(icon = Icons.Outlined.Folder) },
+                title = { Text(text = stringResource(id = R.string.settings_extra_folder)) },
+                subtitle = { Text(text = folder.name) },
+                action = {
+                    IconButton(
+                        enabled = !indexingInProgress,
+                        onClick = { onRemoveFolder(folder.uri) },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.settings_extra_folder_remove),
+                            tint = ArcaduneColors.OnSurfaceDim,
+                        )
+                    }
+                },
+                onClick = { },
+                enabled = !indexingInProgress,
+            )
+        }
+        if (hasMainFolder) {
+            ArcaduneRowDivider(startIndent = 68.dp)
+            LemuroidSettingsMenuLink(
+                icon = { ArcaduneIconBadge(icon = Icons.Outlined.CreateNewFolder) },
+                title = { Text(text = stringResource(id = R.string.settings_add_folder)) },
+                subtitle = { Text(text = stringResource(id = R.string.settings_add_folder_description)) },
+                onClick = { onAddFolder() },
+                enabled = !indexingInProgress,
+            )
+        }
         ArcaduneRowDivider(startIndent = 68.dp)
         if (scanInProgress) {
             LemuroidSettingsMenuLink(
@@ -478,3 +584,6 @@ private fun AppearanceSettings() {
         }
     }
 }
+
+/** How faint an icon is when its setting is switched off. */
+private const val DISABLED_ICON_ALPHA = 0.4f

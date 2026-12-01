@@ -28,6 +28,17 @@ Arcadune is an open-source multi-system retro game emulator for Android built on
 
 Both editions share the same package ID (`io.github.shahrukhmaniyar.arcadune`), so you can install either one on top of the other without losing your library, saves, or settings. All releases are available on the [Releases page](https://github.com/shahrukhmaniyar/Arcadune/releases). Arcadune requires Android 6.0 or newer and includes built-in update checks under **Settings > Updates**.
 
+## What's New in 1.1.6
+
+- **Screen size:** Original, Stretch to fill, 4:3, 16:9, 3:2 or 1:1, in Settings and per game. Stretch to fill with the Minimal skin puts the controls over a full-screen picture.
+- **HD mode is back** in Settings > General, with a Low, Medium or High quality slider.
+- **Ask before leaving a game:** Back and the exit button ask first (can be turned off).
+- **More than one ROM folder,** and a **BIOS page** that shows what is found and lets you pick BIOS files.
+- **Update notice** can be hidden until the next version.
+- **Dreamcast saves fixed** (games said "No VMU found"), **big games no longer re-copied at every start** (bigger cache), **PlayStation analog sticks** work by default, and the **Minimal skin** has no body upright.
+
+The full list is in the [1.1.6 release notes](docs/RELEASE_NOTES_1.1.6.md).
+
 ## What's New in 1.1.5
 
 - **RetroAchievements sign-in fixed:** signing in worked, but the sign-in was not kept ("could not store your sign-in securely") on any phone. It is now stored properly, still encrypted. If you saw that message, sign in again once after updating.

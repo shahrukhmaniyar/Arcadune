@@ -127,7 +127,11 @@ class LemuroidLibrary(
                 .associateBy { it.fileUri }
         return batch.map { storageFile ->
             Timber.d("Retrieving scan entry for uri: ${storageFile.primaryFile}")
-            buildScanEntry(storageFile, gamesByUri[storageFile.primaryFile.uri.toString()])
+            // A BIOS that an earlier scan took for a game (a .bin in a console's folder) is a BIOS again: it
+            // is imported below and its stray game entry goes away at the end of the scan.
+            val isBios = storageFile.dataFiles.isEmpty() && biosManager.isKnownBiosName(storageFile.primaryFile.name)
+            val knownGame = gamesByUri[storageFile.primaryFile.uri.toString()]?.takeUnless { isBios }
+            buildScanEntry(storageFile, knownGame)
         }
     }
 
@@ -265,9 +269,34 @@ class LemuroidLibrary(
         metadataProvider: GameMetadataProvider,
         startedAtMs: Long,
     ): ScanEntry {
+        // BIOS files come first: a known BIOS is never a game, even inside a console's folder. The file read
+        // for this check (with its CRC) is the same one the game lookup below uses, so it is read only once.
+        val singleFile =
+            if (groupedStorageFile.dataFiles.isEmpty()) {
+                safeStorageFile(
+                    provider,
+                    groupedStorageFile.primaryFile,
+                )
+            } else {
+                null
+            }
+        if (singleFile != null && biosManager.isKnownBios(singleFile)) {
+            Timber.i("Found BIOS file in the games folder: ${singleFile.name}")
+            return ScanEntry.File(groupedStorageFile)
+        }
+
         val game =
             sortedFilesForScanning(groupedStorageFile).asFlow()
-                .mapNotNull { safeStorageFile(provider, it) }
+                .mapNotNull {
+                    if (singleFile != null && it == groupedStorageFile.primaryFile) {
+                        singleFile
+                    } else {
+                        safeStorageFile(
+                            provider,
+                            it,
+                        )
+                    }
+                }
                 .mapNotNull { storageFile ->
                     val metadata = metadataProvider.retrieveMetadata(storageFile)
                     convertGameMetadataToGame(groupedStorageFile, storageFile, metadata, startedAtMs)

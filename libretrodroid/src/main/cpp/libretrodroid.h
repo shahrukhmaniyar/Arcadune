@@ -136,6 +136,8 @@ public:
     void setShaderConfig(ShaderManager::Config shaderConfig);
 
     void setViewportAlignment(unsigned int viewportAlignment);
+    // Below 0: the game's own shape. 0: stretch to the viewport. Above 0: that width / height ratio.
+    void setAspectRatioOverride(float ratio);
     void setScreenRegions(const std::vector<VideoLayout::ScreenRegion>& regions);
     void setImmersiveBackgroundVisible(bool visible);
 
@@ -208,6 +210,7 @@ private:
     ImmersiveMode::Config immersiveModeConfig {};
 
     float defaultAspectRatio = 1.0;
+    float aspectRatioOverride = -1.0F;
     bool dirtyVideo = false;
     bool gameLoaded = false;
     bool sramLoadFailedSizeMismatch_ = false;

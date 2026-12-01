@@ -1910,7 +1910,10 @@ private fun DrawScope.drawSkinBody(
     unit: Float,
 ) {
     when (layout.style) {
-        SkinStyle.CONSOLE, SkinStyle.OUTLINE -> {
+        // The Minimal skin has no body, upright as sideways: its outlined controls sit on the black.
+        SkinStyle.OUTLINE -> Unit
+
+        SkinStyle.CONSOLE -> {
             val palette = layout.palette ?: SkinPalettes.MONO
             drawRoundRect(
                 brush = Brush.verticalGradient(listOf(palette.body, palette.bodyShade)),

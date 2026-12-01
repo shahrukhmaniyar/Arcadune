@@ -332,6 +332,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             // around the game, and the Minimal skins turn see-through so the blur shows behind the controls.
             val blurVisible = viewModel.retroGameView.blurFillEnabled
             val glassBody = blurVisible && skinVariant.value == SkinVariant.MINIMAL
+            val pictureRatio = viewModel.retroGameView.pictureRatio.collectAsState().value
 
             SideEffect {
                 val gameView = viewModel.retroGameView.retroGameView
@@ -385,6 +386,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                     takesScreenTouches = skinTakesScreenTouches,
                     art = skinArt,
                     glassBody = glassBody,
+                    pictureRatio = pictureRatio,
                 )
             } else {
                 ConstraintLayout(
@@ -537,6 +539,7 @@ private fun PadKitScope.SkinnedGameLayout(
     takesScreenTouches: Boolean,
     art: SkinArt?,
     glassBody: Boolean,
+    pictureRatio: Float = -1f,
 ) {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -560,7 +563,8 @@ private fun PadKitScope.SkinnedGameLayout(
         val safeRect = if (isLandscape) Rect(left, top, right, height) else Rect(0f, top, width, height)
 
         val effectiveCustomization = if (controlsVisible) customization else SkinCustomization()
-        val spec = ScreenSpecs.forController(controllerId, screenValues, isLandscape)
+        // The Screen size setting shapes the skin's screen window too (one-screen consoles only).
+        val spec = ScreenSpecs.forController(controllerId, screenValues, isLandscape)?.withPictureRatio(pictureRatio)
         val placement =
             placeShell(
                 skin = skin,

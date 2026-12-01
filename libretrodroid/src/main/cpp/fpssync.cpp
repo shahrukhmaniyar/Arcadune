@@ -52,8 +52,11 @@ void FPSSync::reset() {
     lastFrame = MIN_TIME;
 }
 
+// With vsync the core runs at the screen's rate, not its own: a GBA game (59.73 fps) on a 60 Hz screen makes
+// 0.45% more sound per second than its nominal sample rate. The audio has to expect that, or the buffer drifts and
+// the speed correction has to work against it all the time (it was the other way round, a 0.9% error).
 double FPSSync::getTimeStretchFactor() {
-    return useVSync ? contentRefreshRate / screenRefreshRate : 1.0;
+    return useVSync ? screenRefreshRate / contentRefreshRate : 1.0;
 }
 
 void FPSSync::wait() {

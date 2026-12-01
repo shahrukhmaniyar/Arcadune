@@ -341,7 +341,9 @@ fun LibraryScreen(
         // on the new page instead of on a game of the old one.
         val pageCount by rememberUpdatedState(pages.size)
         DisposableEffect(pagerState, searching) {
-            val turn: (Int) -> Unit = { direction ->
+            val turn: (Int) -> Unit = turn@{ direction ->
+                // No pages yet (an empty library): nothing to turn to, and no range to clamp into.
+                if (pageCount <= 0) return@turn
                 val target = (pagerState.targetPage + direction).coerceIn(0, pageCount - 1)
                 if (target != pagerState.targetPage) {
                     focusManager.clearFocus()

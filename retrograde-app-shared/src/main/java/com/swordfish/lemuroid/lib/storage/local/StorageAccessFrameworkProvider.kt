@@ -11,12 +11,13 @@ import com.swordfish.lemuroid.common.kotlin.writeToFile
 import com.swordfish.lemuroid.lib.R
 import com.swordfish.lemuroid.lib.library.db.entity.DataFile
 import com.swordfish.lemuroid.lib.library.db.entity.Game
-import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
 import com.swordfish.lemuroid.lib.storage.BaseStorageFile
 import com.swordfish.lemuroid.lib.storage.RomFiles
 import com.swordfish.lemuroid.lib.storage.StorageFile
 import com.swordfish.lemuroid.lib.storage.StorageProvider
+import com.swordfish.lemuroid.lib.storage.cache.CacheCleaner
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import timber.log.Timber
@@ -35,20 +36,18 @@ class StorageAccessFrameworkProvider(private val context: Context) : StorageProv
 
     override val enabledByDefault = true
 
+    // Every games folder in turn (the main one, then the extra ones). A folder Android no longer lets
+    // Arcadune read stops the whole scan, as before, so no game is cleaned away by mistake.
     override fun listBaseStorageFiles(): Flow<List<BaseStorageFile>> {
-        return getExternalFolder()?.let { folder ->
-            traverseDirectoryEntries(Uri.parse(folder))
-        } ?: emptyFlow()
+        val folders = RomFolders.allFolders(context)
+        if (folders.isEmpty()) return emptyFlow()
+        return flow {
+            folders.forEach { folder -> emitAll(traverseDirectoryEntries(Uri.parse(folder))) }
+        }
     }
 
     override fun getStorageFile(baseStorageFile: BaseStorageFile): StorageFile? {
         return DocumentFileParser.parseDocumentFile(context, baseStorageFile)
-    }
-
-    private fun getExternalFolder(): String? {
-        val prefString = context.getString(R.string.pref_key_extenral_folder)
-        val preferenceManager = SharedPreferencesHelper.getLegacySharedPreferences(context)
-        return preferenceManager.getString(prefString, null)
     }
 
     private fun traverseDirectoryEntries(rootUri: Uri): Flow<List<BaseStorageFile>> =
@@ -160,6 +159,7 @@ class StorageAccessFrameworkProvider(private val context: Context) : StorageProv
         val cacheFile = GameCacheUtils.getCacheFileForGame(SAF_CACHE_SUBFOLDER, context, game)
         cleanupStaleTempFile(cacheFile)
         if (cacheFile.exists() && cacheFile.length() > 0L) {
+            CacheCleaner.markUsed(cacheFile)
             return RomFiles.Standard(listOf(cacheFile))
         }
         if (cacheFile.exists()) {
@@ -206,6 +206,7 @@ class StorageAccessFrameworkProvider(private val context: Context) : StorageProv
         cleanupStaleTempFile(cacheFile)
 
         if (isValidCachedFile(cacheFile, expectedSize)) {
+            CacheCleaner.markUsed(cacheFile)
             return cacheFile
         }
         if (cacheFile.exists()) {
@@ -233,6 +234,7 @@ class StorageAccessFrameworkProvider(private val context: Context) : StorageProv
         cleanupStaleTempFile(cacheFile)
 
         if (isValidCachedFile(cacheFile, expectedSize)) {
+            CacheCleaner.markUsed(cacheFile)
             return cacheFile
         }
         if (cacheFile.exists()) {

@@ -12,6 +12,7 @@ import com.swordfish.lemuroid.app.mobile.feature.settings.saves.SavesSettingsVie
 import com.swordfish.lemuroid.app.mobile.feature.settings.saves.formatSummary
 import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.app.shared.settings.SettingsInteractor
+import com.swordfish.lemuroid.app.shared.settings.StorageFrameworkPickerLauncher
 import com.swordfish.lemuroid.lib.achievements.RetroAchievementsPreferences
 import com.swordfish.lemuroid.lib.achievements.RetroAchievementsSettingsState
 import com.swordfish.lemuroid.lib.bios.BiosManager
@@ -21,6 +22,7 @@ import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.backup.SavesBackupManager
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
+import com.swordfish.lemuroid.lib.storage.local.RomFolders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -65,9 +67,13 @@ class SettingsViewModel(
         }
     }
 
+    /** One extra games folder: its address (to remove it) and the name shown. */
+    data class ExtraFolder(val uri: String, val name: String)
+
     data class State(
         val currentDirectory: String = "",
         val currentDirectoryName: String = "",
+        val extraFolders: List<ExtraFolder> = emptyList(),
         val isSaveSyncSupported: Boolean = false,
         val savesSummary: String = "",
         val achievementsState: RetroAchievementsSettingsState = RetroAchievementsSettingsState(),
@@ -93,34 +99,41 @@ class SettingsViewModel(
 
     val directoryScanInProgress = PendingOperationsMonitor(context).isDirectoryScanInProgress()
 
+    private fun folderName(uriString: String): String =
+        if (uriString.isBlank()) {
+            context.getString(R.string.none)
+        } else {
+            cachedDirectoryNames[uriString]
+                ?: runCatching {
+                    DocumentFile.fromTreeUri(context, Uri.parse(uriString))?.name
+                }.getOrNull()
+                    ?.also { cachedDirectoryNames[uriString] = it }
+                ?: context.getString(R.string.none)
+        }
+
     private val directoryFlow =
         sharedPreferences.getString(externalFolderPrefKey)
             .asFlow()
-            .map { uriString ->
-                val resolvedName =
-                    if (uriString.isBlank()) {
-                        context.getString(R.string.none)
-                    } else {
-                        cachedDirectoryNames[uriString]
-                            ?: runCatching {
-                                DocumentFile.fromTreeUri(context, Uri.parse(uriString))?.name
-                            }.getOrNull()
-                                ?.also { cachedDirectoryNames[uriString] = it }
-                            ?: context.getString(R.string.none)
-                    }
-                uriString to resolvedName
-            }
+            .map { uriString -> uriString to folderName(uriString) }
+            .flowOn(Dispatchers.IO)
+
+    private val extraFoldersFlow =
+        sharedPreferences.getString(RomFolders.EXTRA_FOLDERS_KEY)
+            .asFlow()
+            .map { raw -> RomFolders.decode(raw).map { ExtraFolder(it, folderName(it)) } }
             .flowOn(Dispatchers.IO)
 
     val uiState: StateFlow<State> =
         combine(
             directoryFlow,
+            extraFoldersFlow,
             savesSummary,
             RetroAchievementsPreferences.observeState(context),
-        ) { (directory, directoryName), summary, achievements ->
+        ) { (directory, directoryName), extras, summary, achievements ->
             State(
                 currentDirectory = directory,
                 currentDirectoryName = directoryName,
+                extraFolders = extras,
                 isSaveSyncSupported = saveSyncManager.isSupported(),
                 savesSummary = summary,
                 achievementsState = achievements,
@@ -159,6 +172,14 @@ class SettingsViewModel(
 
     fun changeLocalStorageFolder() {
         settingsInteractor.changeLocalStorageFolder()
+    }
+
+    fun addStorageFolder() {
+        StorageFrameworkPickerLauncher.addFolder(context)
+    }
+
+    fun removeStorageFolder(uri: String) {
+        StorageFrameworkPickerLauncher.removeFolder(context, uri)
     }
 
     companion object {

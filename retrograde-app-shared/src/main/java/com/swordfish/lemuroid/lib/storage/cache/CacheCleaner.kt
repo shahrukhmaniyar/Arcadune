@@ -26,8 +26,12 @@ object CacheCleaner {
             .toList()
     }
 
+    /**
+     * 3% of the phone's storage, rounded to a supported size. A Dreamcast game is a copy of over 1 GB: with a
+     * smaller limit the copy was thrown away after every game and made again, about 13 seconds each time.
+     */
     fun getDefaultCacheLimit(): Long {
-        val defaultCacheSize = (getInternalMemorySize() * 0.01f).roundToLong()
+        val defaultCacheSize = (getInternalMemorySize() * 0.03f).roundToLong()
         return getClosestCacheLimit(defaultCacheSize)
     }
 
@@ -65,30 +69,46 @@ object CacheCleaner {
             val cacheFiles =
                 cacheFoldersSequence.flatten()
                     .filter { it.isFile }
-                    .sortedBy { retrieveLastAccess(it) }
-                    .toMutableList()
+                    .map { CacheEntry(it, it.length(), retrieveLastUse(it), it.parentFile?.absolutePath.orEmpty()) }
+                    .toList()
 
-            val cacheSize =
-                cacheFiles
-                    .map { it.length() }
-                    .sum()
-
+            val cacheSize = cacheFiles.sumOf { it.size }
             Timber.i("Space used by cache: ${printSize(appContext, cacheSize)} / ${printSize(appContext, cacheLimit)}")
 
-            var spaceToBeDeleted = maxOf(cacheSize - cacheLimit, 0)
-
-            Timber.i("Freeing cache space: ${printSize(appContext, spaceToBeDeleted)}")
-
-            while (spaceToBeDeleted > 0) {
-                val deletedFile = cacheFiles.removeAt(0)
-                val size = deletedFile.length()
-
-                if (deletedFile.delete()) {
-                    spaceToBeDeleted -= size
-                    Timber.i("Cache file deleted ${deletedFile.name}, size: ${printSize(appContext, size)}")
+            selectFilesToDelete(cacheFiles, cacheLimit).forEach { entry ->
+                if (entry.file.delete()) {
+                    Timber.i("Cache file deleted ${entry.file.name}, size: ${printSize(appContext, entry.size)}")
                 }
             }
         }
+
+    /** One file of the cache: [group] is the game it belongs to (its folder), [lastUse] when it was last played. */
+    data class CacheEntry(
+        val file: File,
+        val size: Long,
+        val lastUse: Long,
+        val group: String,
+    )
+
+    /**
+     * The files to delete to get under [limit], oldest first. The game played last is never touched, even when it
+     * alone is over the limit: its copy is what the next launch of it uses, and making it again takes seconds.
+     */
+    fun selectFilesToDelete(
+        entries: List<CacheEntry>,
+        limit: Long,
+    ): List<CacheEntry> {
+        var toFree = entries.sumOf { it.size } - limit
+        if (toFree <= 0) return emptyList()
+        val lastPlayed = entries.maxByOrNull { it.lastUse }?.group
+        val deleted = mutableListOf<CacheEntry>()
+        for (entry in entries.filter { it.group != lastPlayed }.sortedBy { it.lastUse }) {
+            if (toFree <= 0) break
+            deleted += entry
+            toFree -= entry.size
+        }
+        return deleted
+    }
 
     private fun printSize(
         appContext: Context,
@@ -97,5 +117,14 @@ object CacheCleaner {
         return Formatter.formatFileSize(appContext, size)
     }
 
-    private fun retrieveLastAccess(file: File) = Os.lstat(file.absolutePath).st_atime
+    /** The later of when the file was last read and when it was made or marked as used (see [markUsed]). */
+    private fun retrieveLastUse(file: File): Long {
+        val read = runCatching { Os.lstat(file.absolutePath).st_atime * 1000L }.getOrDefault(0L)
+        return maxOf(read, file.lastModified())
+    }
+
+    /** Marks a cached game file as used now, so the cleaner keeps it longest. */
+    fun markUsed(file: File) {
+        runCatching { file.setLastModified(System.currentTimeMillis()) }
+    }
 }

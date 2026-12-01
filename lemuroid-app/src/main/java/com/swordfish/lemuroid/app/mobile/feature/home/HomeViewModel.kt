@@ -12,7 +12,7 @@ import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.app.shared.settings.StorageFrameworkPickerLauncher
 import com.swordfish.lemuroid.lib.core.CoresSelection
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
-import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
+import com.swordfish.lemuroid.lib.storage.local.RomFolders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -63,6 +63,16 @@ class HomeViewModel(
         StorageFrameworkPickerLauncher.pickFolder(context)
     }
 
+    /** Picks the folder Android stopped letting Arcadune read: the main one, or else an extra one. */
+    fun chooseLostFolderAgain(context: Context) {
+        val main = RomFolders.mainFolder(context)
+        if (main == null || !isReadable(context, main)) {
+            StorageFrameworkPickerLauncher.pickFolder(context)
+        } else {
+            StorageFrameworkPickerLauncher.addFolder(context)
+        }
+    }
+
     fun updatePermissions(context: Context) {
         notificationsPermissionEnabledState.value = isNotificationsPermissionGranted(context)
         romsFolderReadableState.value = isRomsFolderReadable(context)
@@ -72,15 +82,16 @@ class HomeViewModel(
      * False when a ROMs folder was chosen but Android no longer lets Arcadune read it. Games then
      * fail to start, so the library asks the player to choose the folder again.
      */
-    private fun isRomsFolderReadable(context: Context): Boolean {
-        val folder =
-            SharedPreferencesHelper.getLegacySharedPreferences(context)
-                .getString(context.getString(com.swordfish.lemuroid.lib.R.string.pref_key_extenral_folder), null)
-                ?: return true
-        return runCatching {
+    private fun isRomsFolderReadable(context: Context): Boolean =
+        RomFolders.allFolders(context).all { isReadable(context, it) }
+
+    private fun isReadable(
+        context: Context,
+        folder: String,
+    ): Boolean =
+        runCatching {
             context.contentResolver.persistedUriPermissions.any { it.isReadPermission && it.uri.toString() == folder }
         }.getOrDefault(true)
-    }
 
     private fun isNotificationsPermissionGranted(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {

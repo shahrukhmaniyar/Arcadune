@@ -1103,23 +1103,23 @@ data class GameSystem(
                                 hashMapOf(
                                     0 to
                                         arrayListOf(
-                                            ControllerConfigs.PSX_STANDARD,
                                             ControllerConfigs.PSX_DUALSHOCK,
+                                            ControllerConfigs.PSX_STANDARD,
                                         ),
                                     1 to
                                         arrayListOf(
-                                            ControllerConfigs.PSX_STANDARD,
                                             ControllerConfigs.PSX_DUALSHOCK,
+                                            ControllerConfigs.PSX_STANDARD,
                                         ),
                                     2 to
                                         arrayListOf(
-                                            ControllerConfigs.PSX_STANDARD,
                                             ControllerConfigs.PSX_DUALSHOCK,
+                                            ControllerConfigs.PSX_STANDARD,
                                         ),
                                     3 to
                                         arrayListOf(
-                                            ControllerConfigs.PSX_STANDARD,
                                             ControllerConfigs.PSX_DUALSHOCK,
+                                            ControllerConfigs.PSX_STANDARD,
                                         ),
                                 ),
                             exposedSettings =
@@ -1156,13 +1156,13 @@ data class GameSystem(
                                 hashMapOf(
                                     0 to
                                         arrayListOf(
-                                            ControllerConfigs.SWANSTATION_STANDARD,
                                             ControllerConfigs.SWANSTATION_DUALSHOCK,
+                                            ControllerConfigs.SWANSTATION_STANDARD,
                                         ),
                                     1 to
                                         arrayListOf(
-                                            ControllerConfigs.SWANSTATION_STANDARD,
                                             ControllerConfigs.SWANSTATION_DUALSHOCK,
+                                            ControllerConfigs.SWANSTATION_STANDARD,
                                         ),
                                 ),
                             exposedSettings =
@@ -1199,13 +1199,13 @@ data class GameSystem(
                                 hashMapOf(
                                     0 to
                                         arrayListOf(
-                                            ControllerConfigs.BEETLE_PSX_STANDARD,
                                             ControllerConfigs.BEETLE_PSX_DUALSHOCK,
+                                            ControllerConfigs.BEETLE_PSX_STANDARD,
                                         ),
                                     1 to
                                         arrayListOf(
-                                            ControllerConfigs.BEETLE_PSX_STANDARD,
                                             ControllerConfigs.BEETLE_PSX_DUALSHOCK,
+                                            ControllerConfigs.BEETLE_PSX_STANDARD,
                                         ),
                                 ),
                             exposedSettings =
@@ -1987,6 +1987,10 @@ data class GameSystem(
                             defaultSettings =
                                 listOf(
                                     CoreVariable("reicast_per_content_vmus", "VMU A1"),
+                                    // Flycast puts a rumble pack (Purupuru) in the controller's second slot by
+                                    // default; some games (Jet Set Radio) then stop at "controller removed, or a
+                                    // VM is being recognized". Empty by default; the game menu can add it back.
+                                    CoreVariable("reicast_device_port1_slot2", "None"),
                                 ),
                             exposedSettings =
                                 listOf(
@@ -2016,6 +2020,10 @@ data class GameSystem(
                                     ExposedSetting(
                                         "reicast_hle_bios",
                                         R.string.setting_flycast_hle_bios,
+                                    ),
+                                    ExposedSetting(
+                                        "reicast_device_port1_slot2",
+                                        R.string.setting_flycast_port1_slot2,
                                     ),
                                 ),
                             rumbleSupported = true,

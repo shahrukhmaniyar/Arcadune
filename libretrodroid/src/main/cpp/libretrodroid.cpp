@@ -335,6 +335,8 @@ void LibretroDroid::recreateVideoSurfaceLocked() {
         video->updateScreenRegions(screenRegions);
     }
     video->updateImmersiveBackgroundVisible(immersiveBackgroundVisible);
+    video->updateStretch(aspectRatioOverride == 0.0F);
+    video->updateAspectRatio(getAspectRatio());
 
     if (Environment::getInstance().getHwContextReset() != nullptr) {
         Environment::getInstance().getHwContextReset()();
@@ -772,11 +774,14 @@ void LibretroDroid::step() {
 }
 
 float LibretroDroid::getAspectRatio() {
+    if (aspectRatioOverride > 0.0F) return aspectRatioOverride;
     float gameAspectRatio = Environment::getInstance().retrieveGameSpecificAspectRatio();
     return gameAspectRatio > 0 ? gameAspectRatio : defaultAspectRatio;
 }
 
 void LibretroDroid::refreshAspectRatio() {
+    if (!video) return;
+    video->updateStretch(aspectRatioOverride == 0.0F);
     video->updateAspectRatio(getAspectRatio());
 }
 
@@ -1142,6 +1147,11 @@ void LibretroDroid::setViewportAlignment(unsigned int viewportAlignment) {
     if (video) {
         this->video->updateViewportAlignment(viewportAlignment);
     }
+}
+
+void LibretroDroid::setAspectRatioOverride(float ratio) {
+    aspectRatioOverride = ratio;
+    refreshAspectRatio();
 }
 
 void LibretroDroid::setScreenRegions(const std::vector<VideoLayout::ScreenRegion>& regions) {

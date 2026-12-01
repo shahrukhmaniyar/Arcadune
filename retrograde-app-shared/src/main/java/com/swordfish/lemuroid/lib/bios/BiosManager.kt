@@ -2,6 +2,7 @@ package com.swordfish.lemuroid.lib.bios
 
 import com.swordfish.lemuroid.common.files.safeDelete
 import com.swordfish.lemuroid.common.kotlin.associateByNotNull
+import com.swordfish.lemuroid.common.kotlin.calculateCrc32
 import com.swordfish.lemuroid.common.kotlin.writeToFile
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
 import com.swordfish.lemuroid.lib.library.SystemID
@@ -75,7 +76,10 @@ class BiosManager(private val directoriesManager: DirectoriesManager) {
     fun deleteBiosBefore(timestampMs: Long) {
         Timber.i("Pruning old bios files")
         val systemDir = directoriesManager.getSystemDirectory()
+        // BIOS files picked by hand in Settings are not in the games folder: a rescan must keep them.
+        val picked = pickedBiosNames()
         SUPPORTED_BIOS
+            .filter { it.libretroFileName !in picked }
             .flatMap { bios ->
                 (listOf(bios.libretroFileName) + bios.mirrorFileNames).map { File(systemDir, it) }
             }
@@ -133,13 +137,60 @@ class BiosManager(private val directoriesManager: DirectoriesManager) {
         return true
     }
 
+    /**
+     * Adds a BIOS file the player picked by hand (Settings > BIOS): recognised by its contents first, then by
+     * its name. Returns the BIOS it was, or null when it is not one Arcadune knows (nothing is copied then).
+     */
+    fun importPickedBios(
+        fileName: String,
+        openStream: () -> InputStream?,
+    ): Bios? {
+        val crc = runCatching { openStream()?.calculateCrc32() }.getOrNull()?.uppercase(Locale.US)
+        val bios = crc?.let { crcLookup[it] } ?: nameLookup[baseNameOf(fileName)] ?: return null
+        val systemDir = directoriesManager.getSystemDirectory()
+        val targets = listOf(bios.libretroFileName) + bios.mirrorFileNames
+        targets.forEach { name ->
+            val stream = openStream() ?: return null
+            stream.writeToFile(File(systemDir, name))
+        }
+        rememberPicked(bios.libretroFileName)
+        cachedBiosInfo = null
+        Timber.i("Imported picked bios file: $bios")
+        return bios
+    }
+
+    private fun pickedListFile() = File(directoriesManager.getSystemDirectory(), PICKED_LIST_NAME)
+
+    private fun pickedBiosNames(): Set<String> =
+        runCatching { pickedListFile().readLines().map { it.trim() }.filter { it.isNotEmpty() }.toSet() }
+            .getOrDefault(emptySet())
+
+    private fun rememberPicked(libretroFileName: String) {
+        runCatching {
+            val names = pickedBiosNames() + libretroFileName
+            pickedListFile().apply { parentFile?.mkdirs() }.writeText(names.joinToString("\n"))
+        }
+    }
+
+    /**
+     * True when [fileName] is the name of a BIOS Arcadune knows. Checked before a file is taken for a game:
+     * a `scph1001.bin` in a "PS1" folder would otherwise be added to the library as a PS1 game.
+     */
+    fun isKnownBiosName(fileName: String): Boolean = nameLookup.containsKey(baseNameOf(fileName))
+
+    /** True when [storageFile] is a BIOS Arcadune knows, by its contents (CRC) or by its name. */
+    fun isKnownBios(storageFile: StorageFile): Boolean =
+        findByCRC(storageFile) != null || findByName(storageFile) != null
+
+    private fun baseNameOf(fileName: String) =
+        fileName.substringAfterLast('/').substringAfterLast('\\').lowercase(Locale.US)
+
     private fun findByCRC(storageFile: StorageFile): Bios? {
         return storageFile.crc?.uppercase(Locale.US)?.let { crcLookup[it] }
     }
 
     private fun findByName(storageFile: StorageFile): Bios? {
-        val baseName = storageFile.name.substringAfterLast('/').substringAfterLast('\\').lowercase(Locale.US)
-        return nameLookup[baseName]
+        return nameLookup[baseNameOf(storageFile.name)]
     }
 
     private fun normalizeTimestamp(timestamp: Long) = (timestamp / 1000) * 1000
@@ -147,6 +198,8 @@ class BiosManager(private val directoriesManager: DirectoriesManager) {
     data class BiosInfo(val detected: List<Bios>, val notDetected: List<Bios>)
 
     companion object {
+        private const val PICKED_LIST_NAME = ".arcadune_picked_bios"
+
         private val SUPPORTED_BIOS =
             listOf(
                 Bios(

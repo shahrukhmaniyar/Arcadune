@@ -11,6 +11,7 @@ import com.swordfish.lemuroid.app.utils.android.displayErrorDialog
 import com.swordfish.lemuroid.lib.android.RetrogradeActivity
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
+import com.swordfish.lemuroid.lib.storage.local.RomFolders
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -58,17 +59,24 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
             val newValue = resultData?.data
 
             if (newValue != null) {
-                // Always ask Android to keep the permission, even for the folder that was already
-                // chosen: if Android dropped it, picking the same folder again is how players fix it.
-                runCatching { updatePersistableUris(newValue) }
-                    .onFailure { Timber.e(it, "Could not keep access to $newValue") }
-
-                if (newValue.toString() != currentValue) {
+                val addingExtra = intent.getBooleanExtra(EXTRA_ADD_FOLDER, false)
+                if (addingExtra && currentValue != null) {
+                    // Another games folder next to the main one (re-picking one already there only renews
+                    // Android's permission for it).
+                    RomFolders.addExtra(this, newValue.toString())
+                } else if (newValue.toString() != currentValue) {
                     sharedPreferences.edit().apply {
                         this.putString(preferenceKey, newValue.toString())
                         this.apply()
                     }
+                    // The new main folder is no longer an extra one.
+                    RomFolders.removeExtra(this, newValue.toString())
                 }
+
+                // Always ask Android to keep the permission, even for the folder that was already
+                // chosen: if Android dropped it, picking the same folder again is how players fix it.
+                runCatching { updatePersistableUris(newValue) }
+                    .onFailure { Timber.e(it, "Could not keep access to $newValue") }
             }
 
             startLibraryIndexWork()
@@ -76,10 +84,12 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
         finish()
     }
 
+    /** Keeps Android's permission for every games folder in use, and lets go of the others. */
     private fun updatePersistableUris(uri: Uri) {
+        val inUse = RomFolders.allFolders(this).toSet() + uri.toString()
         contentResolver.persistedUriPermissions
             .filter { it.isReadPermission }
-            .filter { it.uri != uri }
+            .filter { it.uri.toString() !in inUse }
             .forEach {
                 contentResolver.releasePersistableUriPermission(
                     it.uri,
@@ -96,9 +106,37 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
 
     companion object {
         private const val REQUEST_CODE_PICK_FOLDER = 1
+        private const val EXTRA_ADD_FOLDER = "add_folder"
 
         fun pickFolder(context: Context) {
-            context.startActivity(Intent(context, StorageFrameworkPickerLauncher::class.java))
+            val intent = Intent(context, StorageFrameworkPickerLauncher::class.java)
+            if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }
+
+        /** Picks one more games folder, kept next to the main one. */
+        fun addFolder(context: Context) {
+            val intent = Intent(context, StorageFrameworkPickerLauncher::class.java).putExtra(EXTRA_ADD_FOLDER, true)
+            // Settings hands over the application context, which can only start a screen in a new task.
+            if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }
+
+        /** Stops using an extra games folder; its games leave the library on the rescan. */
+        fun removeFolder(
+            context: Context,
+            uri: String,
+        ) {
+            RomFolders.removeExtra(context, uri)
+            if (uri !in RomFolders.allFolders(context)) {
+                runCatching {
+                    context.contentResolver.releasePersistableUriPermission(
+                        Uri.parse(uri),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                }
+            }
+            LibraryIndexScheduler.scheduleLibrarySync(context.applicationContext)
         }
     }
 }
