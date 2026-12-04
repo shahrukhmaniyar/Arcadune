@@ -54,6 +54,7 @@
     <string name="game_system_abbr_c64">C64</string>
     <string name="game_system_abbr_apple2">Apple II</string>
     <string name="game_system_abbr_msx">MSX</string>
+    <string name="game_system_abbr_sg1000">SG-1000</string>
 
     <string name="game_system_title_nes">Nintendo</string>
     <string name="game_system_title_atari2600">Atari 2600</string>
@@ -90,6 +91,7 @@
     <string name="game_system_title_c64">Commodore 64</string>
     <string name="game_system_title_apple2">Apple II</string>
     <string name="game_system_title_msx">MSX / MSX2</string>
+    <string name="game_system_title_sg1000">Sega SG-1000</string>
 
     <string name="game_system_title_arcade">Arcade</string>
 </resources>

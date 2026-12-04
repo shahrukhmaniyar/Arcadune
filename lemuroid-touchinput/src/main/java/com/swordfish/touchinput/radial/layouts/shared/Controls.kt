@@ -178,4 +178,7 @@ object ComposeTouchLayouts {
     const val MOTION_SOURCE_RIGHT_STICK = 2
     const val MOTION_SOURCE_DPAD_AND_LEFT_STICK = 3
     const val MOTION_SOURCE_RIGHT_DPAD = 4
+
+    // PlayStation left stick: the left stick, which also presses the D-pad when pushed to its edge (see StickDpad).
+    const val MOTION_SOURCE_LEFT_STICK_WITH_DPAD = 5
 }

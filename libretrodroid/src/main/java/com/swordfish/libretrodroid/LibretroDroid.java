@@ -121,6 +121,13 @@ public class LibretroDroid {
     public static native void setViewport(float x, float y, float width, float height);
     public static native void setViewportAlignment(int viewportAlignment);
     public static native void setAspectRatioOverride(float ratio);
+    public static native void setAudioFilter(int mode);
+
+    // Sound filters for setAudioFilter (they match Audio::FILTER_ in audio.h).
+    public static final int AUDIO_FILTER_OFF = 0;
+    public static final int AUDIO_FILTER_SMOOTH = 1;
+    public static final int AUDIO_FILTER_GAME_BOY = 2;
+    public static final int AUDIO_FILTER_GAME_BOY_COLOR = 3;
     public static native void setScreenRegions(float[] regionsFlat);
     public static native void setImmersiveBackgroundVisible(boolean visible);
 

@@ -32,27 +32,43 @@ namespace libretrodroid {
  * square waves of the Game Boy and GBA that was heard as a rough, crackly edge. This keeps the treble intact.
  *
  * It keeps the last input frames of each chunk, so the filter runs across chunk boundaries without a seam; the price
- * is a fixed delay of [HALF_TAPS] input frames.
+ * is a fixed delay of [LAG] input frames.
+ *
+ * Given the exact rate, it keeps its read position, fractions included, from one chunk to the next. Fitting each
+ * chunk onto its callback instead (a whole number of input frames onto the frames Android asked for) changed the
+ * speed with every callback, by about 0.1% on a normal one and up to 10% on the tiny ones Android asks for now and
+ * then: held notes wobbled ten times more than in Pizza Boy, heard as a rough, crackly sound.
  */
 class StreamResampler : public Resampler {
 public:
     StreamResampler();
+    // Sets up the filter for converting at [ratio] = input rate / output rate. Not for the audio thread.
+    void configure(double ratio);
     ~StreamResampler() override = default;
 
     void resample(const int16_t* source, int32_t inputFrames, int16_t* sink, int32_t sinkFrames) override;
+    // [step] is the exact number of input frames per output frame. With a step of 0 or less, or when the input handed
+    // over has drifted more than MAX_DRIFT frames from what that step uses, the chunk is fitted onto the output.
+    void resample(const int16_t* source, int32_t inputFrames, int16_t* sink, int32_t sinkFrames, double step);
     void reset();
 
-    static constexpr int32_t HALF_TAPS = 16;
+    static constexpr int32_t HALF_TAPS = 32;
 
 private:
     static constexpr int32_t TAPS = HALF_TAPS * 2;
     static constexpr int32_t PHASES = 512;
+    // Input frames kept between chunks, how far behind the newest frame reading stays, and how far it may wander.
+    static constexpr int32_t KEEP = TAPS + 8;
+    static constexpr int32_t LAG = HALF_TAPS + 4;
+    static constexpr double MAX_DRIFT = 3.0;
 
     // [PHASES + 1][TAPS] filter coefficients for fractional positions 0 .. 1.
     std::vector<float> table;
     // Stereo frames: the history kept from the previous chunk, then the current chunk.
     std::vector<float> buffer;
     int32_t historyFrames = 0;
+    // Where the next output frame is read, in frames of [buffer].
+    double readPosition = 0.0;
 };
 
 } // namespace libretrodroid

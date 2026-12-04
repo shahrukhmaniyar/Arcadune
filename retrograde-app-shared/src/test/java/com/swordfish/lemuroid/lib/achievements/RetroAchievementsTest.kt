@@ -9,9 +9,9 @@ import org.junit.Test
 
 class RetroAchievementsTest {
     @Test
-    fun `console map maps all 33 supported systems to positive rcheevos console IDs and excludes 3DS and Atari 800`() {
+    fun `console map maps all 34 supported systems to positive rcheevos console IDs and excludes 3DS and Atari 800`() {
         val allSystems = SystemID.values()
-        assertEquals(35, allSystems.size)
+        assertEquals(36, allSystems.size)
 
         val unsupported = setOf(SystemID.NINTENDO_3DS, SystemID.ATARI800)
         allSystems.forEach { systemId ->
@@ -41,6 +41,7 @@ class RetroAchievementsTest {
         assertEquals(43, RetroAchievementsConsoleMap.getConsoleId(SystemID.THREEDO))
         assertEquals(44, RetroAchievementsConsoleMap.getConsoleId(SystemID.COLECOVISION))
         assertEquals(50, RetroAchievementsConsoleMap.getConsoleId(SystemID.ATARI5200))
+        assertEquals(33, RetroAchievementsConsoleMap.getConsoleId(SystemID.SG1000))
     }
 
     @Test

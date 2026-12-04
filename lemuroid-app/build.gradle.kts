@@ -35,8 +35,8 @@ val raServerHost =
 android {
     ndkVersion = "26.3.11579264"
     defaultConfig {
-        versionCode = 268
-        versionName = "1.1.6"
+        versionCode = 269
+        versionName = "1.1.7"
         applicationId = "io.github.shahrukhmaniyar.arcadune"
         buildConfigField("Boolean", "RA_HARDCORE_APPROVED", raHardcoreApproved.toString())
         buildConfigField("String", "RA_SERVER_HOST", "\"${raServerHost.replace("\"", "")}\"")
@@ -155,7 +155,19 @@ android {
             versionNameSuffix = "-DEBUG"
             resValue("string", "lemuroid_name", "Arcadune Debug")
         }
+        // A test app for trying a change next to the installed Arcadune: the release build, sound and speed included
+        // (a debug build compiles the native code unoptimised), installed as "Arcadune Debug".
+        create("preview") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-DEBUG"
+            resValue("string", "lemuroid_name", "Arcadune Debug")
+            matchingFallbacks += listOf("release")
+        }
     }
+
+    // The preview app uses the release build's own sources (its theme colours).
+    sourceSets.getByName("preview").java.srcDir("src/release/java")
 
     lint {
         // MissingTranslation stays off while only English ships (see resourceConfigurations).

@@ -66,12 +66,12 @@
     <string name="settings_description_open_cores_selection">Select which core is associated to a system</string>
 
     <string name="settings_title_display_bios_info">BIOS</string>
-    <string name="settings_description_display_bios_info">See which BIOS files are found, or add one</string>
-    <string name="settings_bios_category_detected">Found</string>
-    <string name="settings_bios_category_not_detected">Not found yet</string>
+    <string name="settings_description_display_bios_info">See which BIOS files are imported, or add one</string>
+    <string name="settings_bios_category_detected">Imported</string>
+    <string name="settings_bios_category_not_detected">Not imported yet</string>
     <string name="bios_pick_title">Add BIOS files</string>
-    <string name="bios_pick_status">%1$d of %2$d BIOS files found</string>
-    <string name="bios_pick_message">BIOS files in your games folder (any subfolder) are found on every rescan. You can also pick them here from anywhere on your phone: Arcadune checks each file and keeps the ones it knows.</string>
+    <string name="bios_pick_status">%1$d of %2$d BIOS files imported</string>
+    <string name="bios_pick_message">BIOS files in your games folder (any subfolder) are found on every rescan. You can also pick them here from anywhere on your phone: Arcadune checks each file and keeps the ones it knows.\n\nArcadune keeps its own copy of every BIOS file it adds, so games keep working even if you move or delete the originals. Copies from your games folder are checked again on each rescan; files you pick here stay until you clear Arcadune\'s data or uninstall it.</string>
     <string name="bios_pick_action">Pick BIOS files</string>
     <string name="bios_pick_importing">Adding…</string>
     <string name="bios_pick_added">Added: %1$s</string>
@@ -83,7 +83,7 @@
     <string name="settings_title_advanced_settings">Advanced settings</string>
     <string name="settings_description_advanced_settings">Display advanced settings</string>
     <string name="settings_title_low_latency_audio">Prefer low-latency audio</string>
-    <string name="settings_description_low_latency_audio">Reduce audio latency on supported devices. Might increase audio glitches.</string>
+    <string name="settings_description_low_latency_audio">Keeps less sound in reserve, so the sound reacts a little faster. Might cause crackling on some phones.</string>
 
     <string name="settings_title_direct_game_load">Direct game load</string>
     <string name="settings_description_direct_game_load">(Experimental) Reduce loading time and cache usage on supported consoles.</string>
@@ -418,6 +418,7 @@
     <string name="shader_filter_names_lcd">LCD</string>
 
     <string name="settings_title_screen_size">Screen size</string>
+    <string name="settings_title_smooth_sound">Smooth sound</string>
     <string name="screen_size_names_original">Original</string>
     <string name="screen_size_names_stretch">Stretch to fill</string>
     <string name="screen_size_names_4_3">4:3</string>
@@ -430,7 +431,7 @@
     <string name="game_exit_question_stay">Keep playing</string>
     <string name="game_exit_question_leave">Leave</string>
     <string name="settings_title_confirm_exit">Ask before leaving a game</string>
-    <string name="settings_description_confirm_exit">Back and the exit button ask first, so a stray tap won\'t end your game</string>
+    <string name="settings_description_confirm_exit">Back, the exit button and Main Menu ask first, so a stray tap won\'t end your game</string>
 
     <string name="viewport_alignment_names_top">Top</string>
     <string name="viewport_alignment_names_center">Center</string>

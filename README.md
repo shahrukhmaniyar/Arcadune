@@ -28,6 +28,20 @@ Arcadune is an open-source multi-system retro game emulator for Android built on
 
 Both editions share the same package ID (`io.github.shahrukhmaniyar.arcadune`), so you can install either one on top of the other without losing your library, saves, or settings. All releases are available on the [Releases page](https://github.com/shahrukhmaniyar/Arcadune/releases). Arcadune requires Android 6.0 or newer and includes built-in update checks under **Settings > Updates**.
 
+## What's New in 1.1.7
+
+- **Sega SG-1000** is now its own console, with its own page, skin and RetroAchievements (its games used to be mixed in with the Master System).
+- **SwanStation works:** the optional PlayStation emulator no longer shows a black screen.
+- **Leaving from the game menu asks first:** Main Menu in the game menu now asks "Leave the game?" like Back and the exit button.
+- **Smoother GBA sound:** the GBA emulator's sound smoothing is now on by default, which takes the harsh, crackly edge off the music in games like Golden Sun. You can turn it off per game with **Smooth sound** in the game settings. Game Boy and Game Boy Color now get an output filter like Pizza Boy's, which removes a thump on every note that sounded like crackle. Game Boy, Game Boy Color and GBA games now run at the console's own 59.73 frames a second, so their music plays at its true pitch.
+- **No more crackling on phones that fall behind for a moment:** missed frames are now caught up instead of lost with their sound, the sound buffer grows by itself on phones that need it, and a short gap is smoothed over instead of clicking.
+- **Sound in time with the picture:** Arcadune now uses Android's low-latency sound path, which took the sound delay on a Galaxy A50s from about 260 ms to about 80 ms (it was easy to hear in SNES games).
+- **Jet Set Radio runs at its own speed** instead of twice as fast, with a smooth picture, and games that change their frame rate while running are followed.
+- **Stretch to fill sideways** now fills the whole screen on Game Boy, Game Boy Color, N64, PSP and Dreamcast too.
+- **PlayStation:** the left stick also works in older games that only read the D-pad (like the first Crash Bandicoot), and multi-disc PBP games no longer show the wrong disc in their name.
+
+The full list is in the [1.1.7 release notes](docs/RELEASE_NOTES_1.1.7.md).
+
 ## What's New in 1.1.6
 
 - **Screen size:** Original, Stretch to fill, 4:3, 16:9, 3:2 or 1:1, in Settings and per game. Stretch to fill with the Minimal skin puts the controls over a full-screen picture.
@@ -118,6 +132,7 @@ The full list is in the [1.1.0 release notes](docs/RELEASE_NOTES_1.1.0.md).
 | **PlayStation Portable (PSP)** | `PPSSPP` | — |
 | **Sega Master System (SMS)** | `Genesis Plus GX` | `Gearsystem`, `PicoDrive` |
 | **Sega Game Gear (GG)** | `Genesis Plus GX` | `Gearsystem` |
+| **Sega SG-1000** | `Genesis Plus GX` | `Gearsystem` |
 | **Sega Genesis / Mega Drive** | `Genesis Plus GX` | `BlastEm`, `PicoDrive` |
 | **Sega CD / Mega-CD** | `Genesis Plus GX` | `PicoDrive` |
 | **Sega 32X** | `PicoDrive` | — |
@@ -135,7 +150,7 @@ The full list is in the [1.1.0 release notes](docs/RELEASE_NOTES_1.1.0.md).
 | **Arcade (MAME 2003-Plus)** | `MAME 2003-Plus` | — |
 | **MS-DOS** | `DOSBox-Pure` | — |
 
-*(Note: GB/GBC, Neo Geo Pocket/Color, and WonderSwan/Color each appear as dedicated console entries in the library, totaling 35 distinct `SystemID` targets.)*
+*(Note: GB/GBC, Neo Geo Pocket/Color, and WonderSwan/Color each appear as dedicated console entries in the library, totaling 36 distinct `SystemID` targets.)*
 
 ## Build from Source
 

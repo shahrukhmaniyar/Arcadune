@@ -15,6 +15,17 @@ class LibretroDBMetadataProvider(private val ovgdbManager: LibretroDBManager) :
     GameMetadataProvider {
     companion object {
         private val THUMB_REPLACE = Regex("[&*/:`<>?\\\\|]")
+
+        // "(Disc 2 of 6)", "(Disc 1)", "[Disc 3]", "(CD2)": a multi-disc PBP holds every disc, and the serial found in
+        // it can be any disc's, so its title drops the disc part. The cover keeps the full name, which it is filed under.
+        private val DISC_NUMBER =
+            Regex(
+                """\s*[(\[]\s*(?:disc|disk|cd)\s*\d+(?:\s*of\s*\d+)?\s*[)\]]""",
+                RegexOption.IGNORE_CASE,
+            )
+
+        fun withoutDiscNumber(name: String): String = name.replace(DISC_NUMBER, "").trim().ifEmpty { name }
+
         private val PATH_SEGMENT_SPLIT = Regex("[/\\\\:]+")
         private val SEGMENT_SEPARATORS = Regex("[\\s_\\-]+")
         private val ARCADE_BIOS_ZIPS =
@@ -53,6 +64,7 @@ class LibretroDBMetadataProvider(private val ovgdbManager: LibretroDBManager) :
                 SystemID.C64.dbname to setOf("c64", "commodore64"),
                 SystemID.APPLEII.dbname to setOf("apple2", "appleii"),
                 SystemID.MSX.dbname to setOf("msx", "msx1", "msx2"),
+                SystemID.SG1000.dbname to setOf("sg1000", "sg-1000", "segasg1000", "sg1k"),
             )
     }
 
@@ -80,7 +92,7 @@ class LibretroDBMetadataProvider(private val ovgdbManager: LibretroDBManager) :
             }.getOrElse {
                 Timber.e("Error in retrieving $storageFile metadata: $it... Skipping.")
                 null
-            }
+            }?.let { if (storageFile.multiDisc) it.copy(name = it.name?.let(::withoutDiscNumber)) else it }
 
         metadata?.let { Timber.d("Metadata retrieved for item: $it") }
 

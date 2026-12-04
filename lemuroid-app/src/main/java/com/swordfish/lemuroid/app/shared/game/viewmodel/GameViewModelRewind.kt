@@ -176,6 +176,7 @@ class GameViewModelRewind(
                 SystemID.ATARI5200,
                 SystemID.COLECOVISION,
                 SystemID.MSX,
+                SystemID.SG1000,
             )
     }
 }

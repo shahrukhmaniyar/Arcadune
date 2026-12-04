@@ -1,0 +1,11 @@
+<!-- Sega SG-1000: the wedge-fronted console with the cartridge slot on top and the stripe across the front. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="360"
+    android:viewportHeight="360">
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:fillType="evenOdd"
+      android:pathData="M52,152 L118,112 H310 C318,112 324,118 324,126 V244 C324,252 318,258 310,258 H52 C44,258 38,252 38,244 V166 C38,160 46,156 52,152 Z M154,126 H296 V144 H154 Z M58,186 H304 V200 H58 Z M66,222 H112 V238 H66 Z M250,222 H296 V238 H250 Z"/>
+</vector>

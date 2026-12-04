@@ -24,12 +24,12 @@ import java.util.zip.ZipOutputStream
 
 class GameSystemsAndScannerTest {
     @Test
-    fun `all 35 SystemIDs are registered in GameSystem and MetaSystemID with unique extensions`() {
+    fun `all 36 SystemIDs are registered in GameSystem and MetaSystemID with unique extensions`() {
         val allSystemIds = SystemID.values().toSet()
-        assertEquals(35, allSystemIds.size)
+        assertEquals(36, allSystemIds.size)
 
         val gameSystems = GameSystem.all()
-        assertEquals(35, gameSystems.size)
+        assertEquals(36, gameSystems.size)
         assertEquals(allSystemIds, gameSystems.map { it.id }.toSet())
 
         val seenUniqueExtensions = mutableSetOf<String>()
@@ -571,5 +571,27 @@ class GameSystemsAndScannerTest {
             }
             return bytes.toByteArray()
         }
+    }
+
+    @Test
+    fun `SerialScanner marks multi-disc PBP files and still finds their serial`() {
+        fun pbp(psarMagic: String): ByteArrayInputStream {
+            val buf = ByteArray(0x2000)
+            byteArrayOf(0x00, 0x50, 0x42, 0x50).copyInto(buf, 0)
+            val psarOffset = 0x400
+            ByteBuffer.wrap(buf, 0x24, 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(psarOffset)
+            psarMagic.toByteArray(Charsets.US_ASCII).copyInto(buf, psarOffset)
+            "SLUS_008.92".toByteArray(Charsets.US_ASCII).copyInto(buf, psarOffset + 0x400)
+            return ByteArrayInputStream(buf)
+        }
+
+        val multi = SerialScanner.extractInfo("Final Fantasy VII.pbp", pbp("PSTITLEIMG0000"))
+        assertTrue(multi.multiDisc)
+        assertEquals("SLUS-00892", multi.serial)
+        assertEquals(SystemID.PSX, multi.systemID)
+
+        val single = SerialScanner.extractInfo("Crash Bandicoot.pbp", pbp("PSISOIMG0000"))
+        assertFalse(single.multiDisc)
+        assertEquals("SLUS-00892", single.serial)
     }
 }

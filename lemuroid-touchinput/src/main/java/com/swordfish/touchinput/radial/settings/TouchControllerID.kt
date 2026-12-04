@@ -87,6 +87,7 @@ enum class TouchControllerID {
     C64,
     APPLEII,
     MSX,
+    SG1000,
     ;
 
     class Config(
@@ -175,7 +176,7 @@ enum class TouchControllerID {
                         { modifier, settings -> Atari2600Right(modifier, settings) },
                     )
 
-                SMS ->
+                SMS, SG1000 ->
                     Config(
                         { modifier, settings -> SMSLeft(modifier, settings) },
                         { modifier, settings -> SMSRight(modifier, settings) },

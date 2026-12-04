@@ -695,6 +695,14 @@ JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setAspectR
     LibretroDroid::getInstance().setAspectRatioOverride(ratio);
 }
 
+JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setAudioFilter(
+        JNIEnv* env,
+        jclass obj,
+        jint mode
+) {
+    LibretroDroid::getInstance().setAudioFilter(mode);
+}
+
 JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setScreenRegions(
     JNIEnv* env,
     jclass /*obj*/,

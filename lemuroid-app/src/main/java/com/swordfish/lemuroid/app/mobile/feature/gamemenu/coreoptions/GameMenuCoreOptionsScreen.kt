@@ -119,6 +119,7 @@ import com.swordfish.lemuroid.app.shared.achievements.HardcorePolicy
 import com.swordfish.lemuroid.app.shared.achievements.RetroAchievementsSessionHolder
 import com.swordfish.lemuroid.app.shared.coreoptions.CoreOptionsPreferenceHelper
 import com.swordfish.lemuroid.app.shared.coreoptions.LemuroidCoreOption
+import com.swordfish.lemuroid.app.shared.game.viewmodel.AudioSmoothing
 import com.swordfish.lemuroid.app.shared.game.viewmodel.ScreenSize
 import com.swordfish.lemuroid.app.shared.settings.ControllerConfigsManager
 import com.swordfish.lemuroid.app.utils.android.settings.booleanPreferenceState
@@ -137,6 +138,8 @@ internal sealed interface GameSettingSelection {
 
     data object ScreenSizeChoice : GameSettingSelection
 
+    data object SmoothSoundChoice : GameSettingSelection
+
     data class CoreOption(val index: Int) : GameSettingSelection
 
     data class Controller(val port: Int) : GameSettingSelection
@@ -150,6 +153,7 @@ internal sealed interface GameSettingSelection {
                         Scope -> "scope"
                         DisplayFilter -> "filter"
                         ScreenSizeChoice -> "size"
+                        SmoothSoundChoice -> "smooth"
                         is CoreOption -> "core:${selection.index}"
                         is Controller -> "ctrl:${selection.port}"
                     }
@@ -159,6 +163,7 @@ internal sealed interface GameSettingSelection {
                         raw == "scope" -> Scope
                         raw == "filter" -> DisplayFilter
                         raw == "size" -> ScreenSizeChoice
+                        raw == "smooth" -> SmoothSoundChoice
                         raw.startsWith("core:") -> raw.removePrefix("core:").toIntOrNull()?.let(::CoreOption)
                         raw.startsWith("ctrl:") -> raw.removePrefix("ctrl:").toIntOrNull()?.let(::Controller)
                         else -> null
@@ -282,6 +287,19 @@ internal fun GameMenuCoreOptionsScreen(
                                     if (gameOnly.value) gameScreenSizeKey(game) else globalScreenSizeKey(context),
                                 ) { onOpenSetting(GameSettingSelection.ScreenSizeChoice) }
                             }
+                            // Game Boy and Game Boy Color: Arcadune's own sound smoothing (see AudioSmoothing). It is
+                            // set for the whole console, not per game.
+                            if (AudioSmoothing.hasSwitch(game.systemId)) {
+                                BooleanSettingTile(
+                                    title = stringResource(R.string.settings_title_smooth_sound),
+                                    state =
+                                        booleanPreferenceState(
+                                            AudioSmoothing.preferenceKey(game.systemId),
+                                            AudioSmoothing.DEFAULT_ON,
+                                        ),
+                                    icon = Icons.Filled.VolumeUp,
+                                ) { onOpenSetting(GameSettingSelection.SmoothSoundChoice) }
+                            }
                             CoreOptionTiles(allOptions, coreDefaults, gameOnly.value, context, keyOf, onOpenSetting)
                         }
                         ControllerTiles(
@@ -353,6 +371,24 @@ private fun SettingChoicePage(
                 selected = state.value,
             ) { index ->
                 state.value = index
+                onSettingApplied()
+            }
+        }
+
+        GameSettingSelection.SmoothSoundChoice -> {
+            val state =
+                booleanPreferenceState(AudioSmoothing.preferenceKey(game.systemId), AudioSmoothing.DEFAULT_ON)
+            GameMenuChoiceScreen(
+                title = stringResource(R.string.settings_title_smooth_sound),
+                choices =
+                    listOf(
+                        stringResource(R.string.game_settings_value_off),
+                        stringResource(R.string.game_settings_value_on),
+                    ),
+                icons = listOf(Icons.Filled.ToggleOff, Icons.Filled.ToggleOn),
+                selected = if (state.value) 1 else 0,
+            ) { index ->
+                state.value = index == 1
                 onSettingApplied()
             }
         }

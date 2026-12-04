@@ -286,7 +286,7 @@ data class GameSystem(
                                 ),
                         ),
                     ),
-                    uniqueExtensions = listOf("sms", "sg"),
+                    uniqueExtensions = listOf("sms"),
                 ),
                 GameSystem(
                     SystemID.GENESIS,
@@ -664,6 +664,9 @@ data class GameSystem(
                                 listOf(
                                     CoreVariable("gambatte_gb_colorization", "internal"),
                                     CoreVariable("gambatte_gb_internal_palette", "GB - Pocket"),
+                                    // The Game Boy's sound runs at about 2 MHz; Gambatte brings it down to 32 kHz.
+                                    // "sinc" is its clean (band-limited) way; "cc" lets treble fold back as buzz.
+                                    CoreVariable("gambatte_audio_resampler", "sinc"),
                                 ),
                             controllerConfigs =
                                 hashMapOf(
@@ -774,6 +777,7 @@ data class GameSystem(
                             defaultSettings =
                                 listOf(
                                     CoreVariable("gambatte_gbc_color_correction", "disabled"),
+                                    CoreVariable("gambatte_audio_resampler", "sinc"),
                                 ),
                             controllerConfigs =
                                 hashMapOf(
@@ -892,6 +896,18 @@ data class GameSystem(
                                             ),
                                         ),
                                     ),
+                                    ExposedSetting(
+                                        "mgba_audio_low_pass_filter",
+                                        R.string.setting_mgba_audio_low_pass_filter,
+                                    ),
+                                ),
+                            // The GBA mixes most game music at a low rate and holds each sample for several output
+                            // steps, which sounds harsh and crackly on headphones. The real console's output smoothed
+                            // that; mGBA's low-pass filter does the same, so it is on unless the player turns it off.
+                            defaultSettings =
+                                listOf(
+                                    CoreVariable("mgba_audio_low_pass_filter", "enabled"),
+                                    CoreVariable("mgba_audio_low_pass_range", "60"),
                                 ),
                             rumbleSupported = true,
                             controllerConfigs =
@@ -1178,7 +1194,14 @@ data class GameSystem(
                                 ),
                             defaultSettings =
                                 listOf(
-                                    CoreVariable("swanstation_GPU_Renderer", "OpenGL"),
+                                    // "OpenGL" makes SwanStation ask for desktop OpenGL, which phones do not have: its
+                                    // shaders failed to compile and the screen stayed black. "Auto" asks Arcadune which
+                                    // kind there is and gets OpenGL ES.
+                                    CoreVariable("swanstation_GPU_Renderer", "Auto"),
+                                    // A real DualShock starts in digital mode until its Analog button is pressed, and
+                                    // the touch skin has no such button: games never saw the sticks. Start in analog.
+                                    CoreVariable("swanstation_Controller1_ForceAnalog", "true"),
+                                    CoreVariable("swanstation_Controller2_ForceAnalog", "true"),
                                 ),
                             anyOfBIOSFiles =
                                 listOf(
@@ -2547,6 +2570,39 @@ data class GameSystem(
                             scanByPathAndSupportedExtensions = true,
                         ),
                     hasMultiDiskSupport = true,
+                ),
+                // Sega's first console (1983). Both Master System cores play it; .sg files are always SG-1000,
+                // and a .bin in a folder named for it ("SG-1000", "sg1000"...) is too.
+                GameSystem(
+                    SystemID.SG1000,
+                    "Sega - SG-1000",
+                    R.string.game_system_title_sg1000,
+                    R.string.game_system_abbr_sg1000,
+                    listOf(
+                        SystemCoreConfig(
+                            CoreID.GENESIS_PLUS_GX,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(ControllerConfigs.SG1000),
+                                ),
+                        ),
+                        SystemCoreConfig(
+                            CoreID.GEARSYSTEM,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(ControllerConfigs.SG1000),
+                                    1 to arrayListOf(ControllerConfigs.SG1000),
+                                ),
+                        ),
+                    ),
+                    uniqueExtensions = listOf("sg"),
+                    supportedExtensions = listOf("sg", "bin"),
+                    scanOptions =
+                        ScanOptions(
+                            scanByFilename = false,
+                            scanByUniqueExtension = true,
+                            scanByPathAndSupportedExtensions = true,
+                        ),
                 ),
             )
 

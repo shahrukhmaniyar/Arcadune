@@ -74,6 +74,8 @@ import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ArcadunePillButton
 import com.swordfish.lemuroid.app.shared.GameMenuContract
 import com.swordfish.lemuroid.app.shared.achievements.AchievementSessionStatus
 import com.swordfish.lemuroid.app.shared.achievements.RetroAchievementsSessionHolder
+import com.swordfish.lemuroid.app.shared.game.ExitQuestion
+import com.swordfish.lemuroid.app.utils.android.settings.booleanPreferenceState
 import com.swordfish.lemuroid.lib.achievements.RetroAchievementsPreferences
 import kotlin.reflect.KFunction1
 
@@ -91,6 +93,9 @@ fun GameMenuHomeScreen(
     val context = LocalContext.current
     val achState by RetroAchievementsSessionHolder.state.collectAsState()
     var showEnableHardcoreDialog by rememberSaveable { mutableStateOf(false) }
+    var showExitQuestion by rememberSaveable { mutableStateOf(false) }
+    val confirmExit = booleanPreferenceState(stringResource(R.string.pref_key_confirm_exit), true)
+    val quit = { onResult { putExtra(GameMenuContract.RESULT_QUIT, true) } }
     val hardcoreApproved = RetroAchievementsPreferences.isHardcoreApproved()
     val raActiveSession =
         achState.status != AchievementSessionStatus.DISABLED &&
@@ -323,7 +328,8 @@ fun GameMenuHomeScreen(
                 text = stringResource(R.string.pause_main_menu),
                 icon = rememberVectorPainter(Icons.Filled.Home),
                 highlighted = false,
-                onClick = { onResult { putExtra(GameMenuContract.RESULT_QUIT, true) } },
+                // Leaving from here asks first too, like Back and the exit button (unless that is turned off).
+                onClick = { if (confirmExit.value) showExitQuestion = true else quit() },
             )
             PillButton(
                 text = stringResource(R.string.pause_resume),
@@ -332,6 +338,13 @@ fun GameMenuHomeScreen(
                 onClick = { onResult { } },
             )
         }
+    }
+
+    if (showExitQuestion) {
+        ExitQuestion(onAnswer = { leave ->
+            showExitQuestion = false
+            if (leave) quit()
+        })
     }
 
     if (showEnableHardcoreDialog) {

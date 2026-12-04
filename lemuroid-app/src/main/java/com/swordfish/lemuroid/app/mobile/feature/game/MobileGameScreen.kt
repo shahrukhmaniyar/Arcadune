@@ -545,7 +545,10 @@ private fun PadKitScope.SkinnedGameLayout(
     val layoutDirection = LocalLayoutDirection.current
     val cutout = WindowInsets.displayCutout
     val layout = if (isLandscape) skin.landscape else skin.portrait
-    val shell = controlsVisible && (!isLandscape || layout.screenArea != null)
+    // Sideways, Stretch to fill means the whole screen: the shell's side wings are left out and the controls sit
+    // over the game, as with skins without a sideways shell (it used to fill only the window between the wings).
+    val stretchSideways = isLandscape && pictureRatio == 0f
+    val shell = controlsVisible && (!isLandscape || (layout.screenArea != null && !stretchSideways))
     var origin by remember { mutableStateOf(Offset.Zero) }
 
     BoxWithConstraints(

@@ -235,6 +235,7 @@ object DocumentFileParser {
             baseStorageFile.uri,
             baseStorageFile.uri.path,
             diskInfo.systemID,
+            multiDisc = diskInfo.multiDisc,
         )
     }
 
@@ -277,6 +278,7 @@ object DocumentFileParser {
             baseStorageFile.uri,
             baseStorageFile.uri.path,
             diskInfo?.systemID,
+            multiDisc = diskInfo?.multiDisc == true,
         )
     }
 

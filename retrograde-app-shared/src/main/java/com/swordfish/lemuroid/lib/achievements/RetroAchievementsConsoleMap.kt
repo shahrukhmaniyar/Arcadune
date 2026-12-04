@@ -30,6 +30,7 @@ object RetroAchievementsConsoleMap {
     const val RC_CONSOLE_SATURN = 39
     const val RC_CONSOLE_DREAMCAST = 40
     const val RC_CONSOLE_PSP = 41
+    const val RC_CONSOLE_SG1000 = 33
     const val RC_CONSOLE_3DO = 43
     const val RC_CONSOLE_COLECOVISION = 44
     const val RC_CONSOLE_ATARI_5200 = 50
@@ -73,6 +74,7 @@ object RetroAchievementsConsoleMap {
             SystemID.C64 -> RC_CONSOLE_COMMODORE_64
             SystemID.APPLEII -> RC_CONSOLE_APPLE_II
             SystemID.MSX -> RC_CONSOLE_MSX
+            SystemID.SG1000 -> RC_CONSOLE_SG1000
         }
     }
 

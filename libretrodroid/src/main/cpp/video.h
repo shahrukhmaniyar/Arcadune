@@ -79,7 +79,8 @@ public:
     void updateRotation(float rotation);
     void updateShaderType(ShaderManager::Config shaderConfig);
 
-    void renderFrame();
+    // force: draw even when the picture has not changed (skipDuplicateFrames), see LibretroDroid::step.
+    void renderFrame(bool force = false);
 
     void onNewFrame(const void *data, unsigned width, unsigned height, size_t pitch);
 

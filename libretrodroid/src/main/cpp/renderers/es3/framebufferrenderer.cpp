@@ -40,6 +40,13 @@ FramebufferRenderer::FramebufferRenderer(
 void FramebufferRenderer::onNewFrame(const void *data, unsigned width, unsigned height, size_t pitch) {
     Renderer::onNewFrame(data, width, height, pitch);
 
+    // The framebuffer starts at the game's base size, but a core may draw its frames at another size (SwanStation
+    // draws at its display resolution) and says so here. Sized differently, the picture was clipped or only part of
+    // it filled the screen; from the next frame on, the framebuffer matches what the core reports.
+    if (width > 0 && height > 0 && (width != this->width || height != this->height)) {
+        updateRenderedResolution(width, height);
+    }
+
     if (isDirty) {
         initializeBuffers();
         isDirty = false;

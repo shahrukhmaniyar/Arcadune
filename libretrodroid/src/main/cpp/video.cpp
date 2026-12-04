@@ -16,6 +16,7 @@
  */
 
 #include <GLES2/gl2.h>
+#include <GLES3/gl3.h>
 #include <EGL/egl.h>
 #include <cstdlib>
 #include <string>
@@ -137,10 +138,35 @@ void Video::updateProgram() {
     renderer->setShaders(shaders);
 }
 
-void Video::renderFrame() {
-    if (skipDuplicateFrames && !isDirty) return;
+// A core that draws with the GPU shares this OpenGL context and may leave its own state behind: a vertex array or
+// buffer still bound, scissor or blending on, a sampler object on a texture unit. Our passes draw from client-side
+// arrays and expect plain defaults, so with SwanStation's state left over nothing reached the screen (black picture,
+// sound playing). RetroArch resets the same things after every core frame.
+static void resetStateLeftByCore() {
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_BLEND);
+    glDisable(GL_STENCIL_TEST);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_POLYGON_OFFSET_FILL);
+    glDisable(GL_RASTERIZER_DISCARD);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glDepthMask(GL_TRUE);
+    for (GLuint unit = 0; unit < 2; unit++) {
+        glBindSampler(unit, 0);
+    }
+    glActiveTexture(GL_TEXTURE0);
+}
+
+void Video::renderFrame(bool force) {
+    if (!force && skipDuplicateFrames && !isDirty) return;
     isDirty = false;
 
+    resetStateLeftByCore();
     glDisable(GL_DEPTH_TEST);
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);

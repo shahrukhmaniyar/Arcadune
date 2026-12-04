@@ -442,6 +442,21 @@ object SkinPalettes {
     /** Master System: black pad, white numbers. */
     val SMS = GENESIS.copy(buttonLabel = White)
 
+    /** SG-1000: the console's white body and red stripe, with the joystick's dark stick and red buttons. */
+    val SG1000 =
+        SkinPalette(
+            body = Color(0xFFE9E6DF),
+            bodyShade = Color(0xFFC8C4BA),
+            dpad = Color(0xFF2B2B30),
+            dpadMark = Color(0xFF5A5A60),
+            button = Color(0xFFD63A34),
+            buttonLabel = White,
+            shoulder = Color(0xFFBDB9AF),
+            shoulderLabel = Color(0xFF2B2B30),
+            small = Color(0xFF2B2B30),
+            caption = Color(0xFFC0332D),
+        )
+
     /** Game Gear: dark grey body, deep blue buttons. */
     val GG =
         GENESIS.copy(
@@ -801,6 +816,9 @@ object ArcaduneSkins {
             TouchControllerID.GENESIS_6 -> genesis6().colouredAs(SkinPalettes.GENESIS)
             TouchControllerID.SMS ->
                 twoButtons(first = "1", second = "2", start = "START", select = null).colouredAs(SkinPalettes.SMS)
+            // The SG-1000's Pause button sits on the console; the cores read it as Start.
+            TouchControllerID.SG1000 ->
+                twoButtons(first = "1", second = "2", start = "PAUSE", select = null).colouredAs(SkinPalettes.SG1000)
             TouchControllerID.GG ->
                 twoButtons(first = "1", second = "2", start = "START", select = null).colouredAs(SkinPalettes.GG)
             TouchControllerID.PCE ->
@@ -2254,6 +2272,12 @@ object ArcaduneSkins {
                     palette,
                     listOf(cornerDpad) + cornerTwoButtons(B to "1", A to "2") + landscapeCommon(select = null),
                 )
+            TouchControllerID.SG1000 ->
+                fullScreen(
+                    palette,
+                    listOf(cornerDpad) + cornerTwoButtons(B to "1", A to "2") +
+                        landscapeCommon(start = "PAUSE", select = null),
+                )
             TouchControllerID.PCE ->
                 fullScreen(
                     palette,
@@ -2307,7 +2331,7 @@ object ArcaduneSkins {
                     if (id == TouchControllerID.PSX_DUALSHOCK) {
                         listOf(
                             separateDpad(r(20, 70, 110)),
-                            SkinControl.Stick(r(42, 216, 70), LEFT_STICK, L3),
+                            SkinControl.Stick(r(42, 216, 70), PS_LEFT_STICK, L3),
                             SkinControl.Stick(r(700, 238, 70), RIGHT_STICK, R3),
                         ) + psSymbols(737f, 150f, 44f)
                     } else {
@@ -2524,6 +2548,10 @@ object ArcaduneSkins {
     private const val L3 = KeyEvent.KEYCODE_BUTTON_THUMBL
     private const val R3 = KeyEvent.KEYCODE_BUTTON_THUMBR
     private const val LEFT_STICK = ComposeTouchLayouts.MOTION_SOURCE_LEFT_STICK
+
+    // PlayStation left stick: also presses the D-pad when pushed to its edge, for games made before the DualShock (the
+    // first Crash Bandicoot) that only read the D-pad. Games that read the stick keep its full analog range.
+    private const val PS_LEFT_STICK = ComposeTouchLayouts.MOTION_SOURCE_LEFT_STICK_WITH_DPAD
     private const val RIGHT_STICK = ComposeTouchLayouts.MOTION_SOURCE_RIGHT_STICK
 
     private fun separateDpad(frame: SkinRect) = SkinControl.Dpad(frame, look = DpadLook.SEPARATE)
@@ -2547,7 +2575,7 @@ object ArcaduneSkins {
             if (dualShock) {
                 listOf(
                     separateDpad(r(12, 40, 96)),
-                    SkinControl.Stick(r(96, 148, 50), LEFT_STICK, L3),
+                    SkinControl.Stick(r(96, 148, 50), PS_LEFT_STICK, L3),
                     SkinControl.Stick(r(174, 148, 50), RIGHT_STICK, R3),
                 ) + psSymbols(252f, 96f, 44f)
             } else {
@@ -2556,7 +2584,7 @@ object ArcaduneSkins {
         val landscapeSticks =
             if (dualShock) {
                 listOf(
-                    SkinControl.Stick(r(212, 258, 92), LEFT_STICK, L3),
+                    SkinControl.Stick(r(212, 258, 92), PS_LEFT_STICK, L3),
                     SkinControl.Stick(r(508, 258, 92), RIGHT_STICK, R3),
                 )
             } else {

@@ -71,6 +71,19 @@ object Migrations {
             }
         }
 
+    /**
+     * SG-1000 became its own console. Its .sg games used to be listed as Master System, and a rescan only refreshes
+     * games it already knows, so they are moved here once.
+     */
+    val VERSION_13_14: Migration =
+        object : Migration(13, 14) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "UPDATE games SET systemId = 'sg1000' WHERE systemId = 'sms' AND lower(fileName) LIKE '%.sg'",
+                )
+            }
+        }
+
     /** Play counts (for sorting by most played) and the player's own collections of games. */
     val VERSION_10_11: Migration =
         object : Migration(10, 11) {
@@ -104,6 +117,7 @@ object Migrations {
                 VERSION_10_11,
                 VERSION_11_12,
                 VERSION_12_13,
+                VERSION_13_14,
             )
 
     private fun migrateGamesTableToVersion10(database: SupportSQLiteDatabase) {

@@ -85,6 +85,22 @@ class GLRetroView(
     var emulationHeld: Boolean = false
 
     /**
+     * A sound filter for cores that play their system's raw output: one of the AUDIO_FILTER_ values.
+     * Always sent, even when unchanged here: the native side outlives this view and may still hold the last game's.
+     */
+    var audioFilter: Int = AUDIO_FILTER_OFF
+        set(value) {
+            field = value
+            if (Thread.currentThread().name.startsWith("GLThread")) {
+                LibretroDroid.setAudioFilter(value)
+            } else {
+                queueEvent {
+                    LibretroDroid.setAudioFilter(value)
+                }
+            }
+        }
+
+    /**
      * The shape the picture is drawn with: below 0 the game's own, 0 stretched over the whole viewport,
      * above 0 that width / height ratio (4:3 is 1.333). Always sent, even when unchanged here: the native
      * side outlives this view and may still hold the last game's.
@@ -800,6 +816,11 @@ class GLRetroView(
         const val ERROR_GL_NOT_COMPATIBLE = LibretroDroid.ERROR_GL_NOT_COMPATIBLE
         const val ERROR_SERIALIZATION = LibretroDroid.ERROR_SERIALIZATION
         const val ERROR_CHEAT = LibretroDroid.ERROR_CHEAT
+
+        const val AUDIO_FILTER_OFF = LibretroDroid.AUDIO_FILTER_OFF
+        const val AUDIO_FILTER_SMOOTH = LibretroDroid.AUDIO_FILTER_SMOOTH
+        const val AUDIO_FILTER_GAME_BOY = LibretroDroid.AUDIO_FILTER_GAME_BOY
+        const val AUDIO_FILTER_GAME_BOY_COLOR = LibretroDroid.AUDIO_FILTER_GAME_BOY_COLOR
         const val ERROR_GENERIC = LibretroDroid.ERROR_GENERIC
 
         const val FAST_FORWARD_AUDIO_KEEP_PITCH = LibretroDroid.FAST_FORWARD_AUDIO_KEEP_PITCH

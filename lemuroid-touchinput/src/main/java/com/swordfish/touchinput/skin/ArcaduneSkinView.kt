@@ -380,7 +380,9 @@ fun SkinControl.displayName(index: Int): String =
             }
         is SkinControl.Stick ->
             when (source) {
-                ComposeTouchLayouts.MOTION_SOURCE_LEFT_STICK -> "Left Stick"
+                ComposeTouchLayouts.MOTION_SOURCE_LEFT_STICK,
+                ComposeTouchLayouts.MOTION_SOURCE_LEFT_STICK_WITH_DPAD,
+                -> "Left Stick"
                 ComposeTouchLayouts.MOTION_SOURCE_RIGHT_STICK -> "Right Stick"
                 else -> "Stick"
             }

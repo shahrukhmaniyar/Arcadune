@@ -111,10 +111,11 @@ class GameViewModelInput(
     ) {
         if (port < 0) return
         if ((event.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) {
-            if (controllerConfigsState.value[port]?.mergeDPADAndLeftStickEvents == true) {
+            val config = controllerConfigsState.value[port]
+            if (config?.mergeDPADAndLeftStickEvents == true) {
                 sendMergedMotionEvents(event, port)
             } else {
-                sendSeparateMotionEvents(event, port)
+                sendSeparateMotionEvents(event, port, config?.leftStickAlsoPressesDpad == true)
             }
         }
     }
@@ -134,8 +135,16 @@ class GameViewModelInput(
     private fun sendSeparateMotionEvents(
         event: MotionSnapshot,
         port: Int,
+        leftStickAlsoPressesDpad: Boolean,
     ) {
-        retroGameView.retroGameView?.sendMotionEvent(MOTION_SOURCE_DPAD, event.hatX, event.hatY, port)
+        // The hat wins while it is pressed; otherwise the stick presses the D-pad at its edge (see StickDpad).
+        val (dpadX, dpadY) =
+            if (leftStickAlsoPressesDpad && event.hatX == 0f && event.hatY == 0f) {
+                StickDpad.of(event.x, event.y)
+            } else {
+                event.hatX to event.hatY
+            }
+        retroGameView.retroGameView?.sendMotionEvent(MOTION_SOURCE_DPAD, dpadX, dpadY, port)
         retroGameView.retroGameView?.sendMotionEvent(MOTION_SOURCE_ANALOG_LEFT, event.x, event.y, port)
         retroGameView.retroGameView?.sendMotionEvent(MOTION_SOURCE_ANALOG_RIGHT, event.z, event.rz, port)
     }

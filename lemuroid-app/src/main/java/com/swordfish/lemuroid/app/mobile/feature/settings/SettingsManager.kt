@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.fredporciuncula.flow.preferences.FlowSharedPreferences
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.shared.game.viewmodel.AudioSmoothing
 import com.swordfish.lemuroid.app.shared.settings.HDModeQuality
 import com.swordfish.lemuroid.common.math.Fraction
 import com.swordfish.lemuroid.lib.core.CoreVariablesManager
@@ -51,6 +52,14 @@ class SettingsManager(private val context: Context, sharedPreferences: Lazy<Shar
         }
 
     suspend fun screenSize() = stringPreference(R.string.pref_key_screen_size, "original")
+
+    /** The "Smooth sound" switch of a system that has one (Game Boy, Game Boy Color). */
+    suspend fun smoothSound(systemId: String): Boolean =
+        withContext(Dispatchers.IO) {
+            sharedPreferences.getBoolean(AudioSmoothing.preferenceKey(systemId), AudioSmoothing.DEFAULT_ON)
+                .asFlow()
+                .first()
+        }
 
     /** The screen size of [game]: its own one when it has settings of its own, otherwise the global one. */
     suspend fun screenSize(game: Game): String =

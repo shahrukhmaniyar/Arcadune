@@ -31,6 +31,8 @@ data class StorageFile(
     val uri: Uri,
     val path: String? = null,
     val systemID: SystemID? = null,
+    // One file holding several discs (multi-disc PBP): its title is shown without a disc number.
+    val multiDisc: Boolean = false,
 ) {
     val extension: String
         get() = FileUtils.extractExtension(name)

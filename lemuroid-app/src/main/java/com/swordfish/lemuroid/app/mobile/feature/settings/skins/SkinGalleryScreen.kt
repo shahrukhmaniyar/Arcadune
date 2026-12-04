@@ -91,6 +91,7 @@ internal val Controllers =
         TouchControllerID.SATURN_3D to "Sega Saturn (3D Control Pad)",
         TouchControllerID.DREAMCAST to "Sega Dreamcast",
         TouchControllerID.SMS to "Master System",
+        TouchControllerID.SG1000 to "SG-1000",
         TouchControllerID.GG to "Game Gear",
         TouchControllerID.PCE to "PC Engine",
         TouchControllerID.NGP to "Neo Geo Pocket",
@@ -170,6 +171,7 @@ private fun TouchControllerID.family(): ControllerFamily =
         TouchControllerID.SATURN_3D,
         TouchControllerID.DREAMCAST,
         TouchControllerID.SMS,
+        TouchControllerID.SG1000,
         TouchControllerID.GG,
         -> ControllerFamily.SEGA
         else -> ControllerFamily.MORE

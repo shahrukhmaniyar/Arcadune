@@ -75,6 +75,7 @@ object ShaderChooser {
             SystemID.C64 -> ShaderConfig.CRT
             SystemID.APPLEII -> ShaderConfig.CRT
             SystemID.MSX -> ShaderConfig.CRT
+            SystemID.SG1000 -> ShaderConfig.CRT
         }
     }
 
@@ -308,6 +309,7 @@ object ShaderChooser {
             SystemID.C64 -> upscale8Bits
             SystemID.APPLEII -> upscale8Bits
             SystemID.MSX -> upscale8Bits
+            SystemID.SG1000 -> upscale8Bits
         }
     }
 }

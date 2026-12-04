@@ -198,6 +198,7 @@ object ControllerConfigs {
             "dualshock",
             R.string.controller_dualshock,
             TouchControllerID.PSX_DUALSHOCK,
+            leftStickAlsoPressesDpad = true,
             allowTouchRotation = true,
             libretroDescriptor = "dualshock",
             tiltConfigurations =
@@ -232,6 +233,7 @@ object ControllerConfigs {
             "dualshock",
             R.string.controller_dualshock,
             TouchControllerID.PSX_DUALSHOCK,
+            leftStickAlsoPressesDpad = true,
             allowTouchRotation = true,
             libretroDescriptor = "Analog Controller (DualShock)",
             tiltConfigurations =
@@ -266,6 +268,7 @@ object ControllerConfigs {
             "dualshock",
             R.string.controller_dualshock,
             TouchControllerID.PSX_DUALSHOCK,
+            leftStickAlsoPressesDpad = true,
             allowTouchRotation = true,
             libretroDescriptor = "DualShock",
             tiltConfigurations =
@@ -620,6 +623,20 @@ object ControllerConfigs {
             "default",
             R.string.controller_default,
             TouchControllerID.ATARI800,
+            mergeDPADAndLeftStickEvents = true,
+            tiltConfigurations =
+                listOf(
+                    TILT_CONFIGURATION_DISABLED,
+                    TILT_CONFIGURATION_CROSS,
+                ),
+        )
+
+    // The SG-1000 pad: a d-pad and two buttons, with Pause on the console (Start here).
+    val SG1000 =
+        ControllerConfig(
+            "default",
+            R.string.controller_default,
+            TouchControllerID.SG1000,
             mergeDPADAndLeftStickEvents = true,
             tiltConfigurations =
                 listOf(

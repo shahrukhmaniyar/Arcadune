@@ -121,6 +121,11 @@ public:
     bool isGameGeometryUpdated() const;
     void clearGameGeometryUpdated();
 
+    bool isTimingUpdated() const;
+    void clearTimingUpdated();
+    double getTimingFps() const;
+    double getTimingSampleRate() const;
+
     std::array<libretrodroid::RumbleState, 4> & getLastRumbleStates();
 
     const std::vector<struct Variable> getVariables() const;
@@ -171,6 +176,11 @@ private:
     unsigned gameGeometryWidth = 0;
     unsigned gameGeometryHeight = 0;
     float gameGeometryAspectRatio = -1.0f;
+
+    // The frame rate and sound rate a core set with RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO.
+    bool timingUpdated = false;
+    double timingFps = 0;
+    double timingSampleRate = 0;
 
     std::array<libretrodroid::RumbleState, 4> rumbleStates;
 

@@ -163,6 +163,11 @@ enum class MetaSystemID(val titleResId: Int, val imageResId: Int, val systemIDs:
         R.drawable.game_system_msx,
         listOf(SystemID.MSX),
     ),
+    SG1000(
+        R.string.game_system_title_sg1000,
+        R.drawable.game_system_sg1000,
+        listOf(SystemID.SG1000),
+    ),
     ;
 
     fun color(): Int {
@@ -207,6 +212,7 @@ enum class MetaSystemID(val titleResId: Int, val imageResId: Int, val systemIDs:
                 SystemID.C64 -> C64
                 SystemID.APPLEII -> APPLEII
                 SystemID.MSX -> MSX
+                SystemID.SG1000 -> SG1000
             }
         }
     }

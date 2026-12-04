@@ -197,6 +197,9 @@ class GameViewModelTouchControls(
     private var dpadNonZero = false
     private var pendingDpadRelease: Runnable? = null
 
+    // The D-pad direction the PlayStation left stick presses now (see StickDpad).
+    private var stickDpad = 0f to 0f
+
     /** Cancels any delayed button/d-pad release callbacks before a clean Hardcore core restart. */
     fun cancelPendingInputs() {
         pendingReleases.values.forEach { mainHandler.removeCallbacks(it) }
@@ -206,6 +209,7 @@ class GameViewModelTouchControls(
         pendingDpadRelease = null
         dpadNonZero = false
         dpadSince = 0L
+        stickDpad = 0f to 0f
         menuPressed.value = false
     }
 
@@ -247,6 +251,20 @@ class GameViewModelTouchControls(
                     xAxis,
                     yAxis,
                 )
+            }
+
+            ComposeTouchLayouts.MOTION_SOURCE_LEFT_STICK_WITH_DPAD -> {
+                retroGameView.retroGameView?.sendMotionEvent(
+                    MOTION_SOURCE_ANALOG_LEFT,
+                    xAxis,
+                    yAxis,
+                )
+                // Only on a change, so a stick resting short of its edge never lets go of the on-screen D-pad.
+                val dpad = StickDpad.of(xAxis, yAxis)
+                if (dpad != stickDpad) {
+                    stickDpad = dpad
+                    sendDpad(dpad.first, dpad.second)
+                }
             }
 
             ComposeTouchLayouts.MOTION_SOURCE_RIGHT_STICK -> {

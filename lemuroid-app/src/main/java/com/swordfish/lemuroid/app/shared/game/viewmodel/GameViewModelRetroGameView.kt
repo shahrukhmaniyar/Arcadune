@@ -83,6 +83,7 @@ class GameViewModelRetroGameView(
     // The running game and its screen filter, so options changed in the game menu can be applied.
     private var currentGame: Game? = null
     private var currentScreenFilter: String? = null
+    private var currentSmoothSound = AudioSmoothing.DEFAULT_ON
     private val screenSizeState = MutableStateFlow("original")
     private var currentScreenSize: String
         get() = screenSizeState.value
@@ -122,6 +123,7 @@ class GameViewModelRetroGameView(
         currentGame = game
         currentScreenFilter = filter
         currentScreenSize = settingsManager.screenSize(game)
+        currentSmoothSound = settingsManager.smoothSound(game.systemId)
         val hdMode = settingsManager.hdMode()
         val hdModeQuality = settingsManager.hdModeQuality()
         val alignment = settingsManager.viewportAlignment()
@@ -201,6 +203,8 @@ class GameViewModelRetroGameView(
                     isFocusable = false
                     isFocusableInTouchMode = false
                     aspectRatioOverride = ScreenSize.ratioOf(currentScreenSize, system.id.dbname)
+                    audioFilter =
+                        AudioSmoothing.filterFor(system.id.dbname, systemCoreConfig.coreID, currentSmoothSound)
                 }
 
         if (!system.hasTouchScreen) {
@@ -369,6 +373,11 @@ class GameViewModelRetroGameView(
         if (size != currentScreenSize) {
             currentScreenSize = size
             retroGameView?.aspectRatioOverride = ScreenSize.ratioOf(size, system.id.dbname)
+        }
+        val smooth = settingsManager.smoothSound(game.systemId)
+        if (smooth != currentSmoothSound) {
+            currentSmoothSound = smooth
+            retroGameView?.audioFilter = AudioSmoothing.filterFor(system.id.dbname, systemCoreConfig.coreID, smooth)
         }
         val filter = settingsManager.screenFilter(game)
         if (filter == currentScreenFilter) return

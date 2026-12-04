@@ -196,6 +196,7 @@ void Environment::prepareForCoreReload() {
     screenRotationUpdated = false;
 
     gameGeometryUpdated = false;
+    timingUpdated = false;
     gameGeometryWidth = 0;
     gameGeometryHeight = 0;
     gameGeometryAspectRatio = -1.0f;
@@ -438,6 +439,26 @@ bool Environment::environment_handle_set_controller_info(const struct retro_cont
 }
 
 bool Environment::environment_handle_set_hw_render(struct retro_hw_render_callback* hw_render_callback) {
+    LOGI(
+        "Core asked for hardware rendering: context %d, version %u.%u",
+        hw_render_callback->context_type,
+        hw_render_callback->version_major,
+        hw_render_callback->version_minor
+    );
+
+    // Phones only have OpenGL ES. A core that asks for desktop OpenGL (or Vulkan) must hear "no", as RetroArch on
+    // Android tells it, so it tries OpenGL ES next. Saying yes made SwanStation build desktop shaders that the phone
+    // cannot compile: a black screen with the sound still playing.
+    switch (hw_render_callback->context_type) {
+        case RETRO_HW_CONTEXT_OPENGLES2:
+        case RETRO_HW_CONTEXT_OPENGLES3:
+        case RETRO_HW_CONTEXT_OPENGLES_VERSION:
+            break;
+        default:
+            LOGI("Hardware rendering context %d is not available on Android", hw_render_callback->context_type);
+            return false;
+    }
+
     useHWAcceleration = true;
     useDepth = hw_render_callback->depth;
     useStencil = hw_render_callback->stencil;
@@ -667,8 +688,24 @@ bool Environment::handle_callback_environment(unsigned cmd, void *data) {
             LOGD("Called RETRO_ENVIRONMENT_GET_PERF_INTERFACE");
             return false;
 
-            // TODO... RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO can also change frame-rate
-        case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:
+        // A core can change its frame rate and sound rate while running: Flycast switches a PAL Dreamcast game to
+        // 50 fps once the game sets its video mode. Kept until the end of the frame, where the timing and the sound
+        // are built again for it; before, the new rate was ignored and the game ran at the old one (a 50 fps game
+        // 20% fast, its sound overflowing and distorted).
+        case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO: {
+            auto *avInfo = static_cast<struct retro_system_av_info *>(data);
+            gameGeometryHeight = avInfo->geometry.base_height;
+            gameGeometryWidth = avInfo->geometry.base_width;
+            gameGeometryAspectRatio = avInfo->geometry.aspect_ratio;
+            gameGeometryUpdated = true;
+            if (avInfo->timing.fps > 0 && avInfo->timing.sample_rate > 0) {
+                timingFps = avInfo->timing.fps;
+                timingSampleRate = avInfo->timing.sample_rate;
+                timingUpdated = true;
+            }
+            return true;
+        }
+
         case RETRO_ENVIRONMENT_SET_GEOMETRY: {
             struct retro_game_geometry *geometry = static_cast<struct retro_game_geometry *>(data);
             gameGeometryHeight = geometry->base_height;
@@ -788,6 +825,22 @@ bool Environment::isGameGeometryUpdated() const {
 
 void Environment::clearGameGeometryUpdated() {
     gameGeometryUpdated = false;
+}
+
+bool Environment::isTimingUpdated() const {
+    return timingUpdated;
+}
+
+void Environment::clearTimingUpdated() {
+    timingUpdated = false;
+}
+
+double Environment::getTimingFps() const {
+    return timingFps;
+}
+
+double Environment::getTimingSampleRate() const {
+    return timingSampleRate;
 }
 
 unsigned int Environment::getGameGeometryWidth() const {

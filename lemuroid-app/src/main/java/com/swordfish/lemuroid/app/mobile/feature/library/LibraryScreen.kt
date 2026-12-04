@@ -1203,7 +1203,8 @@ private fun pageIcon(page: LibraryViewModel.Page): Int =
         LibraryViewModel.Page.RecentlyPlayed -> R.drawable.ic_page_recent
         is LibraryViewModel.Page.System ->
             when (page.info.metaSystem) {
-                MetaSystemID.NES, MetaSystemID.SMS, MetaSystemID.PC_ENGINE -> R.drawable.ic_console_pad
+                MetaSystemID.NES, MetaSystemID.SMS, MetaSystemID.SG1000, MetaSystemID.PC_ENGINE,
+                -> R.drawable.ic_console_pad
                 MetaSystemID.SNES, MetaSystemID.THREEDO -> R.drawable.ic_console_snes
                 MetaSystemID.N64 -> R.drawable.ic_console_n64
                 MetaSystemID.GB, MetaSystemID.GBC -> R.drawable.ic_console_gb

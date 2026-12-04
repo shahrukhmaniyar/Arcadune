@@ -38,6 +38,7 @@
     <string name="setting_mgba_interframe_blending">LCD ghosting</string>
     <string name="setting_mgba_frameskip">Frameskip</string>
     <string name="setting_mgba_color_correction">Color correction</string>
+    <string name="setting_mgba_audio_low_pass_filter">Smooth sound</string>
     <string name="setting_mupen64plus_43screensize">Screen size 4:3</string>
     <string name="setting_mupen64plus_cpucore">Dynamic recompiler</string>
     <string name="setting_mupen64plus_BilinearMode">Bilinear mode</string>

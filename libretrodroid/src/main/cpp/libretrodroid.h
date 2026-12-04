@@ -27,6 +27,8 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <mutex>
+#include <atomic>
+#include <chrono>
 #include <memory>
 #include <optional>
 
@@ -138,6 +140,7 @@ public:
     void setViewportAlignment(unsigned int viewportAlignment);
     // Below 0: the game's own shape. 0: stretch to the viewport. Above 0: that width / height ratio.
     void setAspectRatioOverride(float ratio);
+    void setAudioFilter(int mode);
     void setScreenRegions(const std::vector<VideoLayout::ScreenRegion>& regions);
     void setImmersiveBackgroundVisible(bool visible);
 
@@ -173,6 +176,8 @@ private:
     float findDefaultAspectRatio(const retro_system_av_info &system_av_info);
     void afterGameLoad();
     void refreshAvAndAudioLocked();
+    void buildTimingAndAudioLocked(double fps, double sampleRate);
+    void applyTimingLocked(double fps, double sampleRate);
     void recreateVideoSurfaceLocked();
     std::vector<int8_t> captureSramVectorLocked();
     void restoreSramVectorLocked(const std::vector<int8_t>& sram);
@@ -203,6 +208,27 @@ private:
     unsigned int viewportAlignment = V_ALIGN_CENTER;
     std::vector<VideoLayout::ScreenRegion> screenRegions;
     float screenRefreshRate = 60.0;
+    // The frame rate and sound rate the timing and the sound stream were last built for.
+    double contentFps = 0;
+    double contentSampleRate = 0;
+
+    // Pacing by sound (see updateSoundPacingLocked).
+    std::atomic<long long> soundFramesProduced { 0 };
+    bool soundPaced = false;
+    long long paceWindowRuns = 0;
+    long long paceWindowSound = 0;
+    // How far the game is ahead of the frames due, in frames, and how many frames one run covers.
+    double soundAheadFrames = 0;
+    double framesPerRun = 1;
+    // Whether the core showed a picture from its frame callback during this step (see step).
+    bool pictureDrawnThisStep = false;
+    static constexpr long long PACE_WINDOW_RUNS = 60;
+    static constexpr double SOUND_PACED_ABOVE = 1.3;
+    static constexpr double SOUND_PACED_BELOW = 1.15;
+    static constexpr double WHOLE_FRAMES_TOLERANCE = 0.15;
+    static constexpr double MAX_FRAMES_BEHIND = 6;
+    void updateSoundPacingLocked(long long runSound);
+    void resetSoundPacingLocked();
     int openglESVersion = 2;
     bool skipDuplicateFrames = false;
     bool immersiveModeEnabled = false;
@@ -211,6 +237,7 @@ private:
 
     float defaultAspectRatio = 1.0;
     float aspectRatioOverride = -1.0F;
+    int audioFilter = 0;
     bool dirtyVideo = false;
     bool gameLoaded = false;
     bool sramLoadFailedSizeMismatch_ = false;

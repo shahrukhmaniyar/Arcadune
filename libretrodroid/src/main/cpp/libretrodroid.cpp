@@ -20,6 +20,7 @@
 #include <EGL/egl.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <string>
 #include <strings.h>
@@ -96,6 +97,7 @@ void LibretroDroid::updateAudioSampleRateMultiplier() {
     if (audio) {
         audio->setPlaybackSpeed(frameSpeed);
         audio->setFastForwardAudioMode(fastForwardAudioMode);
+        audio->setFilter(audioFilter);
     }
 }
 
@@ -402,6 +404,8 @@ void LibretroDroid::create(
 
     openglESVersion = GLESVersion;
     screenRefreshRate = refreshRate;
+    soundPaced = false;
+    framesPerRun = 1;
     skipDuplicateFrames = duplicateFrames;
     immersiveModeEnabled = GLESVersion >= 3 && immersiveModeConfig.has_value();
     this->immersiveModeConfig = immersiveModeConfig.value_or(ImmersiveMode::Config{});
@@ -701,6 +705,7 @@ void LibretroDroid::resume() {
     input = std::make_unique<Input>();
 
     fpsSync->reset();
+    resetSoundPacingLocked();
     audio->start();
     refreshAspectRatio();
 }
@@ -729,25 +734,68 @@ void LibretroDroid::step() {
     if (fpsSync) {
         unsigned requestedFrames = fpsSync->advanceFrames();
 
-        // If the application runs too slow it's better to just skip those frames.
-        frames = std::min(requestedFrames, 2u);
+        // A short stall is made up by running the missed frames now (only the last one is drawn), so their sound
+        // is not lost. FPSSync hands out at most a few per step and keeps the rest for the next steps.
+        frames = std::min(requestedFrames, FPSSync::MAX_CATCH_UP_FRAMES);
+    }
+
+    // A game paced by its sound (see updateSoundPacingLocked) is counted in the frames FPSSync hands out, not in
+    // clock time, so the jitter of the screen's refreshes does not reach it. Each step the game falls behind by the
+    // frames that are due, and each run moves it ahead by the frames it covers (2 for a game drawing at 30 fps). A run
+    // is due once the game is half a frame behind: a 30 fps game then runs exactly every other refresh, showing each
+    // picture twice, as on the console.
+    const bool soundPacing = soundPaced && frameSpeed == 1 && contentSampleRate > 0 && contentFps > 0;
+    if (soundPacing) {
+        soundAheadFrames = std::max(soundAheadFrames - frames, -MAX_FRAMES_BEHIND);
     }
 
     const size_t totalRuns = frames * frameSpeed;
     for (size_t i = 0; i < totalRuns; i++) {
+        if (soundPacing && soundAheadFrames > -0.5) break;
+
+        long long soundBefore = soundFramesProduced.load();
+
         // Fast-forward: only the last frame of the batch is drawn, the others are run and thrown away.
         skipVideoFrame = (i + 1 < totalRuns);
         core->retro_run();
         Achievements::getInstance().stepFrame(Environment::getInstance().getMemoryMap());
+
+        long long runSound = soundFramesProduced.load() - soundBefore;
+        updateSoundPacingLocked(runSound);
+        if (soundPacing) {
+            soundAheadFrames += framesPerRun;
+        }
     }
     skipVideoFrame = false;
 
     if (video && !video->rendersInVideoCallback()) {
         video->renderFrame();
+    } else if (video && !pictureDrawnThisStep) {
+        // A core drawing with the graphics chip is shown from its frame callback. On a step where it showed nothing
+        // (it did not run, as with a game paced by its sound), the last picture is drawn again: otherwise Android
+        // shows what is left in its other screen buffer, the picture from two runs before, and the game jerks back
+        // and forth (Jet Set Radio looked choppy that way).
+        video->renderFrame(true);
     }
+    pictureDrawnThisStep = false;
 
     if (fpsSync) {
         fpsSync->wait();
+
+        // The screen turned out to refresh much faster than Android said (some 120 Hz phones): the game is now timed
+        // by the clock. The real rate is kept, so the timing built next starts that way, and the sound is built again
+        // for the clock's rate.
+        double measuredScreenRate = fpsSync->consumeMeasuredScreenRate();
+        if (measuredScreenRate > 0) {
+            screenRefreshRate = (float) measuredScreenRate;
+            if (audio) {
+                audio->stop();
+            }
+            buildTimingAndAudioLocked(contentFps, contentSampleRate);
+            if (input && audio) {
+                audio->start();
+            }
+        }
     }
 
     if (rumble && rumbleEnabled) {
@@ -764,6 +812,15 @@ void LibretroDroid::step() {
         );
 
         dirtyVideo = true;
+    }
+
+    // Some cores change their frame rate or sound rate while running (see RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO).
+    if (Environment::getInstance().isTimingUpdated()) {
+        Environment::getInstance().clearTimingUpdated();
+        applyTimingLocked(
+            Environment::getInstance().getTimingFps(),
+            Environment::getInstance().getTimingSampleRate()
+        );
     }
 
     if (video && Environment::getInstance().isScreenRotationUpdated()) {
@@ -828,11 +885,13 @@ void LibretroDroid::handleVideoRefresh(
 
         if (video->rendersInVideoCallback()) {
             video->renderFrame();
+            pictureDrawnThisStep = true;
         }
     }
 }
 
 size_t LibretroDroid::handleAudioCallback(const int16_t *data, size_t frames) {
+    soundFramesProduced += (long long) frames;
     if (audio && audioEnabled) {
         audio->write(data, frames);
     }
@@ -945,19 +1004,80 @@ void LibretroDroid::refreshAvAndAudioLocked() {
     struct retro_system_av_info system_av_info {};
     core->retro_get_system_av_info(&system_av_info);
 
-    fpsSync = std::make_unique<FPSSync>(system_av_info.timing.fps, screenRefreshRate);
+    buildTimingAndAudioLocked(system_av_info.timing.fps, system_av_info.timing.sample_rate);
 
-    double inputSampleRate = system_av_info.timing.sample_rate * fpsSync->getTimeStretchFactor();
+    defaultAspectRatio = findDefaultAspectRatio(system_av_info);
+}
+
+void LibretroDroid::buildTimingAndAudioLocked(double fps, double sampleRate) {
+    contentFps = fps;
+    contentSampleRate = sampleRate;
+    resetSoundPacingLocked();
+
+    fpsSync = std::make_unique<FPSSync>(fps, screenRefreshRate);
+
+    double inputSampleRate = sampleRate * fpsSync->getTimeStretchFactor();
 
     audio = std::make_unique<Audio>(
         (int32_t) std::lround(inputSampleRate),
-        system_av_info.timing.fps,
+        fps,
         preferLowLatencyAudio
     );
 
     updateAudioSampleRateMultiplier();
+}
 
-    defaultAspectRatio = findDefaultAspectRatio(system_av_info);
+// Arcadune runs a game one frame (retro_run) per frame of the console's rate, which is right for nearly every core.
+// Flycast's retro_run instead runs until the game draws its next picture: a game drawing at 30 fps, like Jet Set
+// Radio, moves two frames ahead on each run and played twice as fast, its sound overflowing. RetroArch hides this
+// by blocking on a full sound buffer. Here each run's sound is measured: when runs make clearly more sound than one
+// frame's worth (over a window of PACE_WINDOW_RUNS runs), the game is paced by its sound instead: it only runs as
+// often as the frames a run covers allow (see step). Normal games make one frame of sound a run and are never paced.
+void LibretroDroid::updateSoundPacingLocked(long long runSound) {
+    if (contentFps <= 0 || contentSampleRate <= 0) return;
+    paceWindowRuns++;
+    paceWindowSound += runSound;
+    if (paceWindowRuns < PACE_WINDOW_RUNS) return;
+
+    double expected = paceWindowRuns * contentSampleRate / contentFps;
+    double ratio = expected > 0 ? paceWindowSound / expected : 1.0;
+    paceWindowRuns = 0;
+    paceWindowSound = 0;
+
+    // The sound of single runs arrives unevenly (Flycast makes it on its own thread), so the window's average is
+    // used, and a value close to a whole number of frames (a game locked to 30 or 20 fps) is taken as exactly that:
+    // the game then runs on a fixed rhythm of refreshes. The sound's small remaining drift is absorbed by the audio.
+    double nearest = std::round(ratio);
+    framesPerRun = std::abs(ratio - nearest) < WHOLE_FRAMES_TOLERANCE ? nearest : ratio;
+
+    bool paced = soundPaced ? ratio > SOUND_PACED_BELOW : ratio > SOUND_PACED_ABOVE;
+    if (paced != soundPaced) {
+        LOGI("Each run makes %.2f frames of sound: %s", ratio, paced ? "pacing the game by its sound" : "timing by frames");
+        soundPaced = paced;
+        soundAheadFrames = 0;
+    }
+}
+
+void LibretroDroid::resetSoundPacingLocked() {
+    paceWindowRuns = 0;
+    paceWindowSound = 0;
+    soundAheadFrames = 0;
+}
+
+// A running game changed its frame rate or sound rate: the timing and the sound stream are built again for the new
+// rates, and the sound starts again if it was playing (input is set only while the game is resumed).
+void LibretroDroid::applyTimingLocked(double fps, double sampleRate) {
+    if (std::abs(fps - contentFps) < 0.01 && std::abs(sampleRate - contentSampleRate) < 0.5) return;
+
+    LOGI("Core changed its timing to %f fps, %f Hz (was %f fps, %f Hz)", fps, sampleRate, contentFps, contentSampleRate);
+
+    if (audio) {
+        audio->stop();
+    }
+    buildTimingAndAudioLocked(fps, sampleRate);
+    if (input && audio) {
+        audio->start();
+    }
 }
 
 void LibretroDroid::afterGameLoad() {
@@ -1146,6 +1266,13 @@ void LibretroDroid::setViewportAlignment(unsigned int viewportAlignment) {
 
     if (video) {
         this->video->updateViewportAlignment(viewportAlignment);
+    }
+}
+
+void LibretroDroid::setAudioFilter(int mode) {
+    audioFilter = mode;
+    if (audio) {
+        audio->setFilter(mode);
     }
 }
 

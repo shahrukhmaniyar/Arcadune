@@ -36,4 +36,5 @@ enum class SystemID(val dbname: String) {
     C64("c64"),
     APPLEII("apple2"),
     MSX("msx"),
+    SG1000("sg1000"),
 }

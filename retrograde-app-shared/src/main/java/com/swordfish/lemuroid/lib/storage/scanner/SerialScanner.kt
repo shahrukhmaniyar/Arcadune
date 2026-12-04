@@ -21,6 +21,10 @@ import kotlin.math.roundToInt
 
 object SerialScanner {
     private val READ_BUFFER_SIZE = 64.kiloBytes()
+    private val PBP_MAX_PSAR_OFFSET = 4.megaBytes()
+    private val PBP_TITLE_MAGIC = "PSTITLEIMG".toByteArray(Charsets.US_ASCII)
+    private val PBP_MAGIC = byteArrayOf(0x00, 0x50, 0x42, 0x50) // "\0PBP"
+    private const val PBP_HEADER_SIZE = 0x28
     private val MAX_STREAM_CHD_BYTES = 32.megaBytes()
     private const val MAX_DSK_PROBE_BYTES = 1_000_000L
     private val PCE_CD_SIGNATURE = "PC Engine CD-ROM SYSTEM".toByteArray(Charsets.US_ASCII)
@@ -29,7 +33,9 @@ object SerialScanner {
     private val CPC_EXT_SIGNATURE = "EXTENDED CPC DSK".toByteArray(Charsets.US_ASCII)
     private val PRODOS_SIGNATURE = "PRODOS".toByteArray(Charsets.US_ASCII)
 
-    data class DiskInfo(val serial: String?, val systemID: SystemID?)
+    // multiDisc: one file that holds several discs (a multi-disc PBP). Its serial can be any disc's, so the title
+    // should not carry a disc number.
+    data class DiskInfo(val serial: String?, val systemID: SystemID?, val multiDisc: Boolean = false)
 
     @ExperimentalUnsignedTypes
     private val MAGIC_NUMBERS =
@@ -476,6 +482,7 @@ object SerialScanner {
     private fun extractInfoForPBP(openedStream: InputStream): DiskInfo {
         val headerSize = 2.megaBytes()
         val queries = (PSP_BASE_SERIALS + PSX_BASE_SERIALS)
+        val multiDisc = isMultiDiscPBP(openedStream)
 
         return textSearch(queries, openedStream, PS_SERIAL_MAX_SIZE, headerSize)
             .mapNotNull { serial -> parsePSXSerial(serial) }
@@ -486,7 +493,52 @@ object SerialScanner {
                     else -> DiskInfo(serial, null)
                 }
             }
-            .firstOrNull() ?: DiskInfo(null, null)
+            .firstOrNull()
+            ?.copy(multiDisc = multiDisc)
+            ?: DiskInfo(null, null, multiDisc)
+    }
+
+    /**
+     * A PlayStation PBP keeps its disc data in DATA.PSAR, whose offset is at 0x24 of the PBP header. One disc starts
+     * with "PSISOIMG", several discs with "PSTITLEIMG". Reads ahead under a mark and rewinds the stream.
+     */
+    private fun isMultiDiscPBP(stream: InputStream): Boolean {
+        if (!stream.markSupported()) return false
+        stream.mark(PBP_MAX_PSAR_OFFSET + PBP_TITLE_MAGIC.size)
+        return try {
+            val header = ByteArray(PBP_HEADER_SIZE)
+            if (stream.readFully(header) < header.size) return false
+            if (!header.copyOfRange(0, 4).contentEquals(PBP_MAGIC)) return false
+            val psarOffset =
+                (header[0x24].toLong() and 0xFF) or
+                    ((header[0x25].toLong() and 0xFF) shl 8) or
+                    ((header[0x26].toLong() and 0xFF) shl 16) or
+                    ((header[0x27].toLong() and 0xFF) shl 24)
+            if (psarOffset < PBP_HEADER_SIZE || psarOffset > PBP_MAX_PSAR_OFFSET) return false
+            var toSkip = psarOffset - PBP_HEADER_SIZE
+            while (toSkip > 0) {
+                val skipped = stream.skip(toSkip)
+                if (skipped <= 0) return false
+                toSkip -= skipped
+            }
+            val magic = ByteArray(PBP_TITLE_MAGIC.size)
+            stream.readFully(magic) == magic.size && magic.contentEquals(PBP_TITLE_MAGIC)
+        } catch (e: Exception) {
+            Timber.w(e, "Could not read the PBP header")
+            false
+        } finally {
+            runCatching { stream.reset() }
+        }
+    }
+
+    private fun InputStream.readFully(buffer: ByteArray): Int {
+        var read = 0
+        while (read < buffer.size) {
+            val n = read(buffer, read, buffer.size - read)
+            if (n < 0) break
+            read += n
+        }
+        return read
     }
 
     private fun parsePSXSerial(serial: String): String? {

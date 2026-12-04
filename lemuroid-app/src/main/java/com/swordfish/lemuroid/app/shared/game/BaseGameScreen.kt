@@ -78,9 +78,12 @@ fun BaseGameScreen(
     }
 }
 
-/** "Leave the game?": by touch, or with a gamepad (A leaves, B or Back keeps playing). */
+/**
+ * "Leave the game?": by touch, or with a gamepad (A leaves, B or Back keeps playing). Also used by the Main Menu
+ * button of the game menu, so every way out of a game asks the same question.
+ */
 @Composable
-private fun ExitQuestion(onAnswer: (leave: Boolean) -> Unit) {
+fun ExitQuestion(onAnswer: (leave: Boolean) -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     ArcaduneDialog(
