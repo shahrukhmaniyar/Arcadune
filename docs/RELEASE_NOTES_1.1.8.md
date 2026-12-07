@@ -9,7 +9,6 @@ Light guns, gamepad buttons per console, dark skins, the Game Boy clock kept, th
 - **Turbo buttons:** Turbo A, B, X, Y, L1 and R1 can be bound on a gamepad; held down, they press 10 times a second. (issue #14)
 - **Dark skins:** every console with colours now has three looks: Console, Minimal and Dark. Consoles whose skin was already dark keep that look as Dark and get a new light Console look; nothing changes unless you pick it. (issue #7)
 - **Super Game Boy:** with SameBoy on Game Boy, the new setting Super Game Boy adds the border and colours to games made for it (like Pokémon Blue). It takes effect when the game is opened again. (issue #16)
-- **DS screen size:** the DS has its own Screen size in the game menu (for all DS games or one game), and Stretch to fill keeps the two screens side by side when the phone is turned. (issue #5)
 - **PlayStation analog sticks setting:** "Analog sticks: The game decides / Always on" in the game menu, for the few games that read the sticks without switching them on.
 
 ## Fixed

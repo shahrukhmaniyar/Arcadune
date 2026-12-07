@@ -36,7 +36,6 @@ Both editions share the same package ID (`io.github.shahrukhmaniyar.arcadune`), 
 - **Pokémon Gold, Silver and Crystal keep their clock** when the game is closed.
 - **Super Game Boy** border and colours with SameBoy on Game Boy.
 - **PlayStation:** DualShock works again in older games like the first Crash in SwanStation, Ape Escape no longer closes at a high resolution scale, and Resolution scaling goes up to 16x on phones whose graphics chip can hold it.
-- **DS screen size** of its own, and Stretch to fill keeps both screens side by side sideways.
 
 The full list is in the [1.1.8 release notes](docs/RELEASE_NOTES_1.1.8.md).
 
