@@ -10,6 +10,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.input.InputKey
+import com.swordfish.lemuroid.app.shared.input.TurboKeys
 import com.swordfish.lemuroid.app.shared.input.inputclass.getInputClass
 import com.swordfish.lemuroid.app.shared.settings.ControllerConfigsManager
 import com.swordfish.lemuroid.app.shared.settings.GameShortcutType
@@ -24,6 +25,7 @@ import com.swordfish.lemuroid.lib.controller.ControllerConfig
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
+import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.libretrodroid.Controller
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroView.Companion.MOTION_SOURCE_ANALOG_LEFT
@@ -33,6 +35,8 @@ import com.swordfish.libretrodroid.Variable
 import com.swordfish.touchinput.radial.sensors.TiltConfiguration
 import com.swordfish.touchinput.radial.settings.TouchControllerID
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +48,7 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.scan
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import kotlin.math.abs
@@ -51,6 +56,7 @@ import kotlin.math.abs
 class GameViewModelInput(
     private val appContext: Context,
     private val system: GameSystem,
+    private val game: Game,
     private val systemCoreConfig: SystemCoreConfig,
     private val inputDeviceManager: InputDeviceManager,
     private val controllerConfigsManager: ControllerConfigsManager,
@@ -59,6 +65,10 @@ class GameViewModelInput(
     private val sideEffects: GameViewModelSideEffects,
     private val scope: CoroutineScope,
 ) : DefaultLifecycleObserver {
+    // Turbo buttons being held, by (port, RetroPad key), and the normal buttons held, the same way.
+    private val turboJobs = mutableMapOf<Pair<Int, Int>, Job>()
+    private val heldKeys = mutableSetOf<Pair<Int, Int>>()
+
     private data class SingleAxisEvent(val axis: Int, val action: Int, val keyCode: Int, val port: Int)
 
     private data class KeySnapshot(
@@ -97,7 +107,7 @@ class GameViewModelInput(
     fun refreshControllerConfigs() {
         scope.launch {
             try {
-                val controllers = controllerConfigsManager.getControllerConfigs(system.id, systemCoreConfig)
+                val controllers = controllerConfigsManager.getControllerConfigs(system.id, systemCoreConfig, game)
                 controllerConfigsState.value = controllers
             } catch (e: Exception) {
                 Timber.e(e)
@@ -217,21 +227,9 @@ class GameViewModelInput(
                     }
                 }
             }
-        } else if (systemCoreConfig.coreID == CoreID.SWANSTATION) {
-            controllers.forEach { (port, config) ->
-                if (port == 0 || port == 1) {
-                    val forceAnalog =
-                        when (config.touchControllerID) {
-                            TouchControllerID.PSX_DUALSHOCK -> "true"
-                            TouchControllerID.PSX -> "false"
-                            else -> null
-                        }
-                    if (forceAnalog != null) {
-                        controllerVars += Variable("swanstation_Controller${port + 1}_ForceAnalog", forceAnalog)
-                    }
-                }
-            }
         }
+        // SwanStation's analog mode is not tied to the DualShock choice: forcing it on made games made before the
+        // DualShock ignore every button (#7). The game switches it, or the "Analog sticks" setting forces it.
         if (controllerVars.isNotEmpty()) {
             retroGameView.retroGameView?.updateVariables(*controllerVars.toTypedArray())
         }
@@ -317,14 +315,17 @@ class GameViewModelInput(
             combine(
                 inputDeviceManager.getGameShortcutsObservable(),
                 inputDeviceManager.getGamePadsPortMapperObservable(),
-                inputDeviceManager.getInputBindingsObservable(),
+                inputDeviceManager.getInputBindingsObservable(system.id.dbname),
                 filteredKeyEvents,
                 ::NTuple4,
             )
 
         combinedObservable
             .onStart { pressedKeys.clear() }
-            .onCompletion { pressedKeys.clear() }
+            .onCompletion {
+                pressedKeys.clear()
+                stopAllTurbo()
+            }
             .safeCollect { (shortcuts, ports, bindings, event) ->
                 val (device, action, keyCode) = event
                 val port = ports(device)
@@ -356,9 +357,70 @@ class GameViewModelInput(
                 }
 
                 port?.let {
-                    retroGameView.retroGameView?.sendKeyEvent(action, bindKeyCode, it)
+                    if (TurboKeys.isTurbo(bindKeyCode)) {
+                        handleTurboKey(action, TurboKeys.baseOf(bindKeyCode), it)
+                    } else {
+                        if (action == KeyEvent.ACTION_DOWN) {
+                            heldKeys.add(it to bindKeyCode)
+                        } else if (action == KeyEvent.ACTION_UP) {
+                            heldKeys.remove(it to bindKeyCode)
+                        }
+                        retroGameView.retroGameView?.sendKeyEvent(action, bindKeyCode, it)
+                    }
                 }
             }
+    }
+
+    /**
+     * A turbo button presses its button over and over while it is held. A normal button bound to the same RetroPad
+     * button and held at the same time keeps it down.
+     */
+    private fun handleTurboKey(
+        action: Int,
+        keyCode: Int,
+        port: Int,
+    ) {
+        val key = port to keyCode
+        when (action) {
+            KeyEvent.ACTION_DOWN -> {
+                if (turboJobs.containsKey(key)) return
+                turboJobs[key] =
+                    scope.launch {
+                        var pressed = false
+                        while (isActive) {
+                            pressed = !pressed
+                            if (pressed) {
+                                retroGameView.retroGameView?.sendKeyEvent(KeyEvent.ACTION_DOWN, keyCode, port)
+                            } else if (key !in heldKeys) {
+                                retroGameView.retroGameView?.sendKeyEvent(KeyEvent.ACTION_UP, keyCode, port)
+                            }
+                            delay(TurboKeys.PRESS_MILLIS)
+                        }
+                    }
+            }
+            KeyEvent.ACTION_UP -> {
+                turboJobs.remove(key)?.cancel()
+                if (key !in heldKeys) {
+                    retroGameView.retroGameView?.sendKeyEvent(KeyEvent.ACTION_UP, keyCode, port)
+                }
+            }
+        }
+    }
+
+    /** Lets go of every turbo button, for example when the game menu opens and the key release goes to it. */
+    private fun stopAllTurbo() {
+        turboJobs.forEach { (key, job) ->
+            job.cancel()
+            if (key !in heldKeys) {
+                retroGameView.retroGameView?.sendKeyEvent(KeyEvent.ACTION_UP, key.second, key.first)
+            }
+        }
+        turboJobs.clear()
+    }
+
+    override fun onPause(owner: LifecycleOwner) {
+        stopAllTurbo()
+        super.onPause(owner)
     }
 
     private suspend fun initializeVirtualGamePadMotionsFlow() {
@@ -414,7 +476,7 @@ class GameViewModelInput(
     private suspend fun initializeControllersConfigFlow() {
         try {
             retroGameView.waitRetroGameViewInitialized()
-            val controllers = controllerConfigsManager.getControllerConfigs(system.id, systemCoreConfig)
+            val controllers = controllerConfigsManager.getControllerConfigs(system.id, systemCoreConfig, game)
             controllerConfigsState.value = controllers
         } catch (e: Exception) {
             Timber.e(e)

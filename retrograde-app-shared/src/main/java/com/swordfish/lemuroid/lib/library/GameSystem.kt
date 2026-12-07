@@ -122,9 +122,12 @@ data class GameSystem(
                                         R.string.setting_fceumm_nospritelimit,
                                     ),
                                 ),
+                            // The Zapper aimed as a light gun (the touch screen aims it, see LibretroDroid's input).
+                            defaultSettings = listOf(CoreVariable("fceumm_zapper_mode", "clightgun")),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.NES),
+                                    1 to arrayListOf(ControllerConfigs.NES_PORT_2, ControllerConfigs.NES_ZAPPER),
                                 ),
                         ),
                         SystemCoreConfig(
@@ -162,10 +165,11 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.SNES9X,
+                            defaultSettings = listOf(CoreVariable("snes9x_lightgun_mode", "Lightgun")),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.SNES),
-                                    1 to arrayListOf(ControllerConfigs.SNES),
+                                    1 to arrayListOf(ControllerConfigs.SNES_PORT_2, ControllerConfigs.SNES_SUPER_SCOPE),
                                 ),
                         ),
                         SystemCoreConfig(
@@ -253,9 +257,14 @@ data class GameSystem(
                                         ),
                                     ),
                                 ),
+                            defaultSettings = listOf(CoreVariable("genesis_plus_gx_gun_input", "lightgun")),
                             controllerConfigs =
                                 hashMapOf(
-                                    0 to arrayListOf(ControllerConfigs.SMS),
+                                    0 to
+                                        arrayListOf(
+                                            ControllerConfigs.SMS_GPGX_PORT_1,
+                                            ControllerConfigs.SMS_LIGHT_PHASER,
+                                        ),
                                 ),
                         ),
                         SystemCoreConfig(
@@ -698,6 +707,20 @@ data class GameSystem(
                                     ExposedSetting(
                                         "sameboy_color_correction_mode",
                                         R.string.setting_sameboy_color_correction,
+                                    ),
+                                    // Super Game Boy (#16): games made for it start on one, with its border,
+                                    // colours and sounds; the rest stay on a Game Boy. SameBoy picks the model
+                                    // only when a game opens, so the change applies on opening it again.
+                                    ExposedSetting(
+                                        "sameboy_model",
+                                        R.string.setting_sameboy_super_game_boy,
+                                        arrayListOf(
+                                            ExposedSetting.Value("Auto", R.string.value_sameboy_super_game_boy_off),
+                                            ExposedSetting.Value(
+                                                "Auto (SGB)",
+                                                R.string.value_sameboy_super_game_boy_on,
+                                            ),
+                                        ),
                                     ),
                                 ),
                             controllerConfigs =
@@ -1183,13 +1206,51 @@ data class GameSystem(
                                 ),
                             exposedSettings =
                                 listOf(
+                                    // SwanStation keeps the PlayStation's 1024-wide video memory at this scale, so
+                                    // each step needs a GPU that holds 1024 x scale pixels. Only the steps the phone's
+                                    // GPU holds are offered: 16x on a 16384 chip, 8x on a Mali-G72 (8192). Before,
+                                    // all 16 were offered and Ape Escape closed at 16x on a Mali-G72.
                                     ExposedSetting(
                                         "swanstation_GPU_ResolutionScale",
                                         R.string.setting_swanstation_resolution_scale,
+                                        arrayListOf(
+                                            swanstationScale(1, R.string.value_swanstation_scale_1),
+                                            swanstationScale(2, R.string.value_swanstation_scale_2),
+                                            swanstationScale(3, R.string.value_swanstation_scale_3),
+                                            swanstationScale(4, R.string.value_swanstation_scale_4),
+                                            swanstationScale(5, R.string.value_swanstation_scale_5),
+                                            swanstationScale(6, R.string.value_swanstation_scale_6),
+                                            swanstationScale(7, R.string.value_swanstation_scale_7),
+                                            swanstationScale(8, R.string.value_swanstation_scale_8),
+                                            swanstationScale(9, R.string.value_swanstation_scale_9),
+                                            swanstationScale(10, R.string.value_swanstation_scale_10),
+                                            swanstationScale(11, R.string.value_swanstation_scale_11),
+                                            swanstationScale(12, R.string.value_swanstation_scale_12),
+                                            swanstationScale(13, R.string.value_swanstation_scale_13),
+                                            swanstationScale(14, R.string.value_swanstation_scale_14),
+                                            swanstationScale(15, R.string.value_swanstation_scale_15),
+                                            swanstationScale(16, R.string.value_swanstation_scale_16),
+                                        ),
                                     ),
                                     ExposedSetting(
                                         "swanstation_GPU_WidescreenHack",
                                         R.string.setting_swanstation_widescreen_hack,
+                                    ),
+                                    // For the few games that read the sticks but never switch analog on themselves,
+                                    // since the touch skin has no Analog button.
+                                    ExposedSetting(
+                                        "swanstation_Controller1_ForceAnalog",
+                                        R.string.setting_swanstation_force_analog,
+                                        arrayListOf(
+                                            ExposedSetting.Value(
+                                                "false",
+                                                R.string.value_swanstation_force_analog_off,
+                                            ),
+                                            ExposedSetting.Value(
+                                                "true",
+                                                R.string.value_swanstation_force_analog_on,
+                                            ),
+                                        ),
                                     ),
                                 ),
                             defaultSettings =
@@ -1198,10 +1259,13 @@ data class GameSystem(
                                     // shaders failed to compile and the screen stayed black. "Auto" asks Arcadune which
                                     // kind there is and gets OpenGL ES.
                                     CoreVariable("swanstation_GPU_Renderer", "Auto"),
-                                    // A real DualShock starts in digital mode until its Analog button is pressed, and
-                                    // the touch skin has no such button: games never saw the sticks. Start in analog.
-                                    CoreVariable("swanstation_Controller1_ForceAnalog", "true"),
-                                    CoreVariable("swanstation_Controller2_ForceAnalog", "true"),
+                                    // Analog is not forced on (#7): games made before the DualShock, like the first
+                                    // Crash, ignore a pad in analog mode, so no button worked. DualShock games switch
+                                    // analog on themselves, and in digital mode the left stick presses the D-pad.
+                                    CoreVariable("swanstation_Controller1_ForceAnalog", "false"),
+                                    CoreVariable("swanstation_Controller2_ForceAnalog", "false"),
+                                    CoreVariable("swanstation_Controller1_AnalogDPadInDigitalMode", "true"),
+                                    CoreVariable("swanstation_Controller2_AnalogDPadInDigitalMode", "true"),
                                 ),
                             anyOfBIOSFiles =
                                 listOf(
@@ -2641,3 +2705,9 @@ data class GameSystem(
         )
     }
 }
+
+/** A SwanStation resolution scale: the GPU must hold the 1024-wide video memory at that scale. */
+private fun swanstationScale(
+    scale: Int,
+    titleId: Int,
+) = ExposedSetting.Value(scale.toString(), titleId, neededTextureSize = 1024 * scale)

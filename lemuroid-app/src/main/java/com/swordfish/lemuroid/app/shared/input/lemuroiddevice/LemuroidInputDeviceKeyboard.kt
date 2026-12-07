@@ -5,13 +5,14 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.input.RetroKey
+import com.swordfish.lemuroid.app.shared.input.TurboKeys
 import com.swordfish.lemuroid.app.shared.input.bindingsOf
 import com.swordfish.lemuroid.app.shared.input.inputKeysOf
 import com.swordfish.lemuroid.app.shared.input.supportsAllKeys
 import com.swordfish.lemuroid.app.shared.settings.GameShortcutType
 
 class LemuroidInputDeviceKeyboard(private val device: InputDevice) : LemuroidInputDevice {
-    override fun getCustomizableKeys(): List<RetroKey> = InputDeviceManager.OUTPUT_KEYS
+    override fun getCustomizableKeys(): List<RetroKey> = InputDeviceManager.OUTPUT_KEYS + TurboKeys.RETRO_KEYS
 
     override fun getDefaultBindings() = DEFAULT_BINDINGS
 

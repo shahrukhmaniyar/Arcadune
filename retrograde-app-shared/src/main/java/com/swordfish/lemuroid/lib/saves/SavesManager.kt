@@ -53,6 +53,36 @@ class SavesManager(
                 .isSuccess
         }
 
+    /**
+     * The cartridge clock saved with the battery save (Pokémon Gold, Silver and Crystal keep the time in it), or null.
+     * It sits next to the .srm with the .rtc extension, as RetroArch keeps it. A clock that cannot be read is skipped:
+     * the game then asks to set the time again, which is better than not starting.
+     */
+    suspend fun getRTC(game: Game): ByteArray? =
+        withContext(Dispatchers.IO) {
+            val file = locate(game).read?.let(::rtcFileOf) ?: return@withContext null
+            if (!file.isFile || file.length() == 0L) return@withContext null
+            runCatchingWithRetry(FILE_ACCESS_RETRIES) { file.readBytes() }
+                .onFailure { Timber.w(it, "Could not read the clock of ${game.fileName}") }
+                .getOrNull()
+        }
+
+    /** Writes the cartridge clock next to the battery save. Nothing is written for games without a clock. */
+    suspend fun setRTC(
+        game: Game,
+        data: ByteArray,
+    ): Boolean =
+        withContext(Dispatchers.IO) {
+            if (data.isEmpty()) return@withContext true
+            val target = rtcFileOf(locate(game).write)
+            runCatchingWithRetry(FILE_ACCESS_RETRIES) {
+                target.parentFile?.mkdirs()
+                target.writeBytesAtomic(data)
+            }
+                .onFailure { Timber.e(it, "Could not write the clock of ${game.fileName}") }
+                .isSuccess
+        }
+
     suspend fun getSaveRAMInfo(game: Game): SaveInfo =
         withContext(Dispatchers.IO) {
             val file = locate(game).read
@@ -120,6 +150,9 @@ class SavesManager(
 
     companion object {
         private const val FILE_ACCESS_RETRIES = 3
+
+        /** The clock file that goes with a battery save: "Crystal.srm" -> "Crystal.rtc". */
+        fun rtcFileOf(saveFile: File): File = File(saveFile.parentFile, "${saveFile.nameWithoutExtension}.rtc")
 
         /** The usual (RetroArch-compatible) save file name, used to suggest a name when exporting. */
         fun saveFileNameFor(game: Game) = "${SaveFileLocator.stemOf(game.fileName)}.srm"

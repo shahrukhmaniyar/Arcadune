@@ -44,11 +44,19 @@ enum class SkinStyle {
 }
 
 /**
- * The two skins every console offers, like Delta's: [CONSOLE] in the console's own colours and
- * shape, [MINIMAL] in plain outlines. Both put every control in the same place, so the player's
- * moved buttons and sizes apply to either.
+ * The skins a console offers: [CONSOLE] in the console's own colours and shape, [MINIMAL] in plain
+ * outlines, and for the light consoles [DARK], their own controller in black (see [SkinDark]). All put
+ * every control in the same place, so the player's moved buttons and sizes apply to each.
  */
-enum class SkinVariant { CONSOLE, MINIMAL }
+enum class SkinVariant {
+    CONSOLE,
+    MINIMAL,
+    DARK,
+    ;
+
+    /** The console looks use the skin's artwork; Minimal is drawn by code. */
+    val usesArt: Boolean get() = this != MINIMAL
+}
 
 /**
  * The colours of a console's controller. [buttons] gives some buttons their own colour (fill, then
@@ -771,6 +779,18 @@ object ArcaduneSkins {
         variant: SkinVariant = SkinVariant.CONSOLE,
     ): Boolean = id == TouchControllerID.DOS || skinCache.containsKey(id to variant) || consoleCache.containsKey(id)
 
+    /** Whether [id] has the Dark look (and a Console look in colour): every console with its own colours. */
+    fun offersDark(id: TouchControllerID): Boolean = consoleSkin(id)?.basePalette() != null
+
+    /**
+     * Whether [id]'s console is dark itself (the 3DS, PSP, Genesis...): its own look is then the Dark one,
+     * and Console is a light version (see [SkinLight]).
+     */
+    fun isDarkNative(id: TouchControllerID): Boolean = consoleSkin(id)?.isDarkNative() == true
+
+    private fun consoleSkin(id: TouchControllerID): ArcaduneSkin? =
+        forController(id, SkinVariant.MINIMAL)?.let { consoleCache[id] }
+
     /** The skin of [id]: the Console skin, in its colours and shape, or the Minimal one in outlines. */
     fun forController(
         id: TouchControllerID,
@@ -793,7 +813,15 @@ object ArcaduneSkins {
                     ?.handTuned(id)
                     ?.also { consoleCache.putIfAbsent(id, it) }
             }
-        val built = base?.let { if (variant == SkinVariant.MINIMAL) it.minimal() else it }
+        val built =
+            base?.let {
+                when (variant) {
+                    SkinVariant.MINIMAL -> it.minimal()
+                    // A dark console keeps its own look as Dark, and Console is its light version.
+                    SkinVariant.DARK -> if (it.isDarkNative()) it else it.dark()
+                    SkinVariant.CONSOLE -> if (it.isDarkNative()) it.light() else it
+                }
+            }
         if (built != null) {
             skinCache.putIfAbsent(cacheKey, built)
         }
@@ -2406,12 +2434,12 @@ object ArcaduneSkins {
                     palette,
                     listOf(
                         ballTop(r(14, 90, 124), ComposeTouchLayouts.MOTION_SOURCE_DPAD_AND_LEFT_STICK),
-                        round(Y, "", r(666, 110, 42), reach = 3f),
-                        round(X, "", r(712, 104, 42), reach = 3f),
-                        round(L, "", r(758, 104, 42), reach = 3f),
-                        round(B, "", r(666, 166, 42), reach = 3f),
-                        round(A, "", r(712, 160, 42), reach = 3f),
-                        round(R, "", r(758, 160, 42), reach = 3f),
+                        round(Y, "LP", r(666, 110, 42), reach = 3f),
+                        round(X, "MP", r(712, 104, 42), reach = 3f),
+                        round(L, "HP", r(758, 104, 42), reach = 3f),
+                        round(B, "LK", r(666, 166, 42), reach = 3f),
+                        round(A, "MK", r(712, 160, 42), reach = 3f),
+                        round(R, "HK", r(758, 160, 42), reach = 3f),
                     ) + landscapeShellBand(select = "COIN", rewind = false),
                 )
             TouchControllerID.DREAMCAST ->
@@ -3024,12 +3052,12 @@ object ArcaduneSkins {
         val portraitButtons =
             if (sixButtons) {
                 listOf(
-                    round(Y, "", r(158, 66, 48)),
-                    round(X, "", r(212, 56, 48)),
-                    round(L, "", r(266, 56, 48)),
-                    round(B, "", r(158, 126, 48)),
-                    round(A, "", r(212, 116, 48)),
-                    round(R, "", r(266, 116, 48)),
+                    round(Y, "LP", r(158, 66, 48)),
+                    round(X, "MP", r(212, 56, 48)),
+                    round(L, "HP", r(266, 56, 48)),
+                    round(B, "LK", r(158, 126, 48)),
+                    round(A, "MK", r(212, 116, 48)),
+                    round(R, "HK", r(266, 116, 48)),
                 )
             } else {
                 listOf(
@@ -3042,12 +3070,12 @@ object ArcaduneSkins {
         val landscapeButtons =
             if (sixButtons) {
                 listOf(
-                    round(Y, "", r(574, 170, 62)),
-                    round(X, "", r(644, 156, 62)),
-                    round(L, "", r(714, 156, 62)),
-                    round(B, "", r(574, 246, 62)),
-                    round(A, "", r(644, 232, 62)),
-                    round(R, "", r(714, 232, 62)),
+                    round(Y, "LP", r(574, 170, 62)),
+                    round(X, "MP", r(644, 156, 62)),
+                    round(L, "HP", r(714, 156, 62)),
+                    round(B, "LK", r(574, 246, 62)),
+                    round(A, "MK", r(644, 232, 62)),
+                    round(R, "HK", r(714, 232, 62)),
                 )
             } else {
                 listOf(

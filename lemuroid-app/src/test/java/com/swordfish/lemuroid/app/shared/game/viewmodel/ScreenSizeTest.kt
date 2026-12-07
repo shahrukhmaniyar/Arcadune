@@ -23,4 +23,13 @@ class ScreenSizeTest {
         assertEquals(-1f, ScreenSize.ratioOf(""), 0f)
         assertEquals(-1f, ScreenSize.ratioOf("21_9"), 0f)
     }
+
+    @Test
+    fun theDsHasItsOwnScreenSizeAndThe3dsNone() {
+        assertEquals(0f, ScreenSize.ratioOf("stretch", "nds"), 0f)
+        assertEquals(-1f, ScreenSize.ratioOf("stretch", "3ds"), 0f)
+        assertEquals(true, ScreenSize.hasOwnConsoleSetting("nds"))
+        assertEquals(false, ScreenSize.hasOwnConsoleSetting("snes"))
+        assertEquals(false, ScreenSize.appliesTo("3ds"))
+    }
 }

@@ -18,6 +18,7 @@
 #ifndef LIBRETRODROID_INPUT_H
 #define LIBRETRODROID_INPUT_H
 
+#include <atomic>
 #include <cstdint>
 #include <unordered_set>
 #include <array>
@@ -65,6 +66,18 @@ private:
     bool anyPressed(unsigned int port, unsigned int id, T&... args) const;
     bool anyPressed(unsigned int port, unsigned int id) const;
     int convertAndroidToLibretroKey(int keyCode) const;
+
+    int16_t getLightGunState(unsigned port, unsigned id);
+    int16_t gunButton(unsigned port, unsigned joypadId) const;
+    static int64_t nowMillis();
+
+    static constexpr int64_t LIGHT_GUN_MIN_TRIGGER_MS = 100;
+
+    // Set from the UI thread (touches), read on the emulator's thread.
+    std::atomic<float> lightGunAimX { -1.0F };
+    std::atomic<float> lightGunAimY { -1.0F };
+    std::atomic<bool> lightGunTouching { false };
+    std::atomic<int64_t> lightGunPressedAtMs { INT64_MIN / 2 };
 
     GamePadState pads[4];
 };

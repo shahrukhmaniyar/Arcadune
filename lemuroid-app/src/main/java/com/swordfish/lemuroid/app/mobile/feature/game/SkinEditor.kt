@@ -102,8 +102,10 @@ import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ArcaduneColors
 import com.swordfish.lemuroid.lib.controller.ControllerConfig
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
+import com.swordfish.touchinput.radial.settings.TouchControllerID
 import com.swordfish.touchinput.skin.ArcaduneSkin
 import com.swordfish.touchinput.skin.ArcaduneSkinEditor
+import com.swordfish.touchinput.skin.ArcaduneSkins
 import com.swordfish.touchinput.skin.SkinArt
 import com.swordfish.touchinput.skin.SkinControl
 import com.swordfish.touchinput.skin.SkinCustomization
@@ -135,25 +137,39 @@ class SkinCustomizationStore(context: Context) {
     ) = preferences.edit { putString(prefKey(key), customization.encode()) }
 
     /**
-     * Which of its two skins a controller uses ([controller] is its name). Players who had chosen
-     * black and white before there were two skins get the Minimal one.
+     * Which skin a controller uses ([controller] is its name). Players who had chosen black and white
+     * before there were two skins get the Minimal one. A dark console (the 3DS, PSP...) keeps the look
+     * it always had, now called Dark, unless the player picks its new light Console look.
      */
-    fun variant(controller: String): SkinVariant =
-        preferences.getString(variantKey(controller), null)
+    fun variant(controller: String): SkinVariant {
+        preferences.getString(lookKey(controller), null)
             ?.let { name -> SkinVariant.values().firstOrNull { it.name == name } }
-            ?: if (preferences.getBoolean(monoKey(controller), false)) SkinVariant.MINIMAL else SkinVariant.CONSOLE
+            ?.let { return it }
+        val darkNative =
+            TouchControllerID.values().firstOrNull { it.name == controller }?.let(ArcaduneSkins::isDarkNative) == true
+        val before =
+            preferences.getString(variantKey(controller), null)
+                ?.let { name -> SkinVariant.values().firstOrNull { it.name == name } }
+                ?: if (preferences.getBoolean(monoKey(controller), false)) SkinVariant.MINIMAL else SkinVariant.CONSOLE
+        // Saved before Console had a light version: that choice meant the console's own (dark) look.
+        return if (before == SkinVariant.CONSOLE && darkNative) SkinVariant.DARK else before
+    }
 
     fun setVariant(
         controller: String,
         variant: SkinVariant,
     ) = preferences.edit {
-        putString(variantKey(controller), variant.name)
+        putString(lookKey(controller), variant.name)
+        remove(variantKey(controller))
         remove(monoKey(controller))
     }
 
     private fun prefKey(key: String) = "arcadune_skin_$key"
 
     private fun variantKey(controller: String) = "arcadune_skin_variant_$controller"
+
+    /** Where the choice is kept since Console, Minimal and Dark (1.1.8). */
+    private fun lookKey(controller: String) = "arcadune_skin_look_$controller"
 
     private fun monoKey(controller: String) = "arcadune_skin_mono_$controller"
 
@@ -187,6 +203,8 @@ fun SkinEditorOverlay(
     /** Which of its two skins the controller uses (the Console one, or Minimal). */
     variant: SkinVariant,
     onVariantChange: (SkinVariant) -> Unit,
+    /** Whether the console is light enough to offer the Dark look too. */
+    offerDark: Boolean = false,
     onReset: () -> Unit,
     onDone: () -> Unit,
     /** The skin's designed pictures, when it has them, so the editor shows the controls as the game does. */
@@ -231,6 +249,7 @@ fun SkinEditorOverlay(
         shell = hasShell,
         variant = variant,
         onVariantChange = onVariantChange,
+        offerDark = offerDark,
         onResetAll = onReset,
         onDone = onDone,
         art = art,
@@ -258,6 +277,7 @@ fun ArcaduneControllerStudio(
     shell: Boolean,
     variant: SkinVariant,
     onVariantChange: (SkinVariant) -> Unit,
+    offerDark: Boolean = false,
     onResetAll: () -> Unit,
     onDone: () -> Unit,
     art: SkinArt? = null,
@@ -581,6 +601,7 @@ fun ArcaduneControllerStudio(
                             onVariantChange(nextVariant)
                         }
                     },
+                    offerDark = offerDark,
                     controllerOptions = controllerOptions,
                     selectedController = selectedController,
                     onSelectController = onSelectController,
@@ -2147,6 +2168,7 @@ private fun GlobalControllerOptionsCard(
     onScrubberBusyChange: (Boolean) -> Unit = {},
     onClose: () -> Unit,
     onVariantChange: (SkinVariant) -> Unit,
+    offerDark: Boolean = false,
     controllerOptions: List<ControllerConfig> = emptyList(),
     selectedController: ControllerConfig? = null,
     onSelectController: ((ControllerConfig) -> Unit)? = null,
@@ -2205,6 +2227,7 @@ private fun GlobalControllerOptionsCard(
                 SkinVariantSegmentedBar(
                     variant = variant,
                     onVariantChange = onVariantChange,
+                    offerDark = offerDark,
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 StudioIconButton(
@@ -2748,6 +2771,7 @@ internal fun ArcadunePrecisionScrubber(
 private fun SkinVariantSegmentedBar(
     variant: SkinVariant,
     onVariantChange: (SkinVariant) -> Unit,
+    offerDark: Boolean,
 ) {
     val trackShape = RoundedCornerShape(999.dp)
     Row(
@@ -2764,7 +2788,7 @@ private fun SkinVariantSegmentedBar(
             listOf(
                 SkinVariant.CONSOLE to R.string.skin_variant_console,
                 SkinVariant.MINIMAL to R.string.skin_variant_minimal,
-            )
+            ) + listOfNotNull((SkinVariant.DARK to R.string.skin_variant_dark).takeIf { offerDark })
         options.forEach { (option, label) ->
             val selected = option == variant
             Box(

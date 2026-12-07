@@ -273,6 +273,7 @@ class GameViewModelRetroGameView(
             savesDirectory = gameData.savesDirectory.absolutePath
             variables = gameData.coreVariables.map { Variable(it.key, it.value) }.toTypedArray()
             saveRAMState = gameData.saveRAMData
+            rtcState = gameData.rtcData
             shader =
                 ShaderChooser.getShaderForSystem(
                     appContext,

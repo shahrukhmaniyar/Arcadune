@@ -1874,6 +1874,7 @@ private object Nes {
     val Pad = Color(0xFF131314)
     val Stripe = Color(0xFF2A2A2C)
     val WhiteBox = Color(0xFFEDEDEF)
+    val DarkBox = Color(0xFF55555A)
     val CaptionStrip = Color(0xFF6A6A6D)
     val Red = Color(0xFFD71920)
     val RedDark = Color(0xFF9E0E12)
@@ -1938,17 +1939,24 @@ private fun DrawScope.drawSkinBody(
         }
 
         SkinStyle.NES_CLASSIC -> {
-            drawRoundRect(Nes.Frame, cornerRadius = CornerRadius(16 * unit))
-            drawNesDeckFace(unit)
+            drawRoundRect(layout.nesFrame(), cornerRadius = CornerRadius(16 * unit))
+            drawNesDeckFace(unit, dark = layout.isDarkNes())
         }
 
         SkinStyle.OVERLAY -> Unit
     }
 }
 
+/** The NES deck in the Dark look: a black body, so the frame and the white plate turn dark grey. */
+internal fun SkinLayout.isDarkNes(): Boolean =
+    style == SkinStyle.NES_CLASSIC && palette != null && palette.body.luminance() < 0.3f
+
+private fun SkinLayout.nesFrame(): Color = if (isDarkNes()) palette!!.body else Nes.Frame
+
 internal fun DrawScope.drawNesDeckFace(
     unit: Float,
     extraTopPx: Float = 0f,
+    dark: Boolean = false,
 ) {
     val extraUnits = if (unit > 0f) extraTopPx / unit else 0f
 
@@ -1964,8 +1972,8 @@ internal fun DrawScope.drawNesDeckFace(
     for ((top, bottom) in listOf(33f to 56f, 67f to 97f, 109f to 140f, 151f to 181f)) {
         rect(93f, top, 134f, bottom - top, Nes.Stripe, 6f)
     }
-    rect(93f, 192f, 134f, 36f, Nes.WhiteBox, 4f)
-    rect(93f, 239f, 134f, 24f, Nes.CaptionStrip, 6f)
+    rect(93f, 192f, 134f, 36f, if (dark) Nes.DarkBox else Nes.WhiteBox, 4f)
+    rect(93f, 239f, 134f, 24f, if (dark) Nes.Stripe else Nes.CaptionStrip, 6f)
 }
 
 /**

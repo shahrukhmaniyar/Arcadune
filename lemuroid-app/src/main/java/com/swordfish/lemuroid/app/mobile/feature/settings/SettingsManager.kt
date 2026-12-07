@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.fredporciuncula.flow.preferences.FlowSharedPreferences
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.game.viewmodel.AudioSmoothing
+import com.swordfish.lemuroid.app.shared.game.viewmodel.ScreenSize
 import com.swordfish.lemuroid.app.shared.settings.HDModeQuality
 import com.swordfish.lemuroid.common.math.Fraction
 import com.swordfish.lemuroid.lib.core.CoreVariablesManager
@@ -74,7 +75,15 @@ class SettingsManager(private val context: Context, sharedPreferences: Lazy<Shar
                     .getString(CoreVariablesManager.computeGameScreenSizeKey(game.systemId, game.fileName), "")
                     .asFlow()
                     .first()
-            if (hasOwnSettings && own.isNotEmpty()) own else screenSize()
+            when {
+                hasOwnSettings && own.isNotEmpty() -> own
+                ScreenSize.hasOwnConsoleSetting(game.systemId) ->
+                    sharedPreferences
+                        .getString(ScreenSize.consolePreferenceKey(game.systemId), "original")
+                        .asFlow()
+                        .first()
+                else -> screenSize()
+            }
         }
 
     /** HD mode (Settings > General): Lemuroid's upscaling filter, used instead of the display filter. */

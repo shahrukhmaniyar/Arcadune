@@ -8,6 +8,9 @@ import java.util.Locale
 @JvmInline
 value class InputKey(val keyCode: Int) {
     fun displayName(): String {
+        if (TurboKeys.isTurbo(keyCode)) {
+            return "${InputKey(TurboKeys.baseOf(keyCode)).displayName()} Turbo"
+        }
         return when (keyCode) {
             KeyEvent.KEYCODE_BUTTON_THUMBL -> "L3"
             KeyEvent.KEYCODE_BUTTON_THUMBR -> "R3"

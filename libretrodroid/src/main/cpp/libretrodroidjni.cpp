@@ -355,6 +355,43 @@ JNIEXPORT jbyteArray JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_seri
     return nullptr;
 }
 
+JNIEXPORT jbyteArray JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_serializeRTC(
+    JNIEnv* env,
+    jclass obj
+) {
+    try {
+        std::vector<int8_t> rtc = LibretroDroid::getInstance().serializeRTC();
+        jbyteArray result = env->NewByteArray(rtc.size());
+        if (!rtc.empty()) {
+            env->SetByteArrayRegion(result, 0, rtc.size(), (jbyte *) rtc.data());
+        }
+        return result;
+    } catch (std::exception &exception) {
+        LOGE("Error in serializeRTC: %s", exception.what());
+        JavaUtils::throwRetroException(env, ERROR_SERIALIZATION);
+    }
+    return nullptr;
+}
+
+JNIEXPORT jboolean JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_unserializeRTC(
+    JNIEnv* env,
+    jclass obj,
+    jbyteArray rtc
+) {
+    try {
+        jboolean isCopy = JNI_FALSE;
+        jbyte* data = env->GetByteArrayElements(rtc, &isCopy);
+        jsize size = env->GetArrayLength(rtc);
+        bool result = LibretroDroid::getInstance().unserializeRTC(data, size);
+        env->ReleaseByteArrayElements(rtc, data, JNI_ABORT);
+        return result ? JNI_TRUE : JNI_FALSE;
+    } catch (std::exception &exception) {
+        LOGE("Error in unserializeRTC: %s", exception.what());
+        JavaUtils::throwRetroException(env, ERROR_SERIALIZATION);
+    }
+    return JNI_FALSE;
+}
+
 JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_reset(
     JNIEnv* env,
     jclass obj

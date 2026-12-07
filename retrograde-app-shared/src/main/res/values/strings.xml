@@ -9,6 +9,9 @@
     <string name="controller_genesis_6">Default (6 buttons)</string>
 
     <string name="controller_default">Default</string>
+    <string name="controller_light_gun_zapper">Zapper (light gun)</string>
+    <string name="controller_light_gun_super_scope">Super Scope (light gun)</string>
+    <string name="controller_light_gun_phaser">Light Phaser (light gun)</string>
     <string name="controller_dualshock">DualShock</string>
     <string name="controller_3d_pad">3D Control Pad</string>
     <string name="controller_standard">Standard</string>
@@ -134,17 +137,39 @@
     <string name="setting_desmume_frameskip">Frameskip</string>
     <string name="setting_swanstation_resolution_scale">Resolution scaling</string>
     <string name="setting_swanstation_widescreen_hack">Widescreen hack</string>
+    <string name="setting_swanstation_force_analog">Analog sticks</string>
+    <string name="value_swanstation_force_analog_off">The game decides</string>
+    <string name="value_swanstation_force_analog_on">Always on</string>
+    <string name="value_swanstation_scale_1">1x (original)</string>
+    <string name="value_swanstation_scale_2">2x</string>
+    <string name="value_swanstation_scale_3">3x</string>
+    <string name="value_swanstation_scale_4">4x</string>
+    <string name="value_swanstation_scale_5">5x</string>
+    <string name="value_swanstation_scale_6">6x</string>
+    <string name="value_swanstation_scale_7">7x</string>
+    <string name="value_swanstation_scale_8">8x</string>
+    <string name="value_swanstation_scale_9">9x</string>
+    <string name="value_swanstation_scale_10">10x</string>
+    <string name="value_swanstation_scale_11">11x</string>
+    <string name="value_swanstation_scale_12">12x</string>
+    <string name="value_swanstation_scale_13">13x</string>
+    <string name="value_swanstation_scale_14">14x</string>
+    <string name="value_swanstation_scale_15">15x</string>
+    <string name="value_swanstation_scale_16">16x</string>
     <string name="setting_beetle_psx_internal_resolution">Internal resolution</string>
     <string name="setting_beetle_psx_widescreen_hack">Widescreen hack</string>
     <string name="setting_parallel_n64_screensize">Screen size</string>
     <string name="setting_parallel_n64_gfxplugin">Graphics plugin</string>
     <string name="setting_sameboy_color_correction">Color correction</string>
+    <string name="setting_sameboy_super_game_boy">Super Game Boy</string>
 
     <!-- Core settings values. Duplicated here to ease the translation process. -->
     <string name="value_gambatte_mix_frames_disabled">Disabled</string>
     <string name="value_gambatte_mix_frames_mix">Simple</string>
     <string name="value_gambatte_mix_frames_lcd_ghosting">LCD Ghosting (Accurate)</string>
     <string name="value_gambatte_mix_frames_lcd_ghosting_fast">LCD Ghosting (Fast)</string>
+    <string name="value_sameboy_super_game_boy_off">Off</string>
+    <string name="value_sameboy_super_game_boy_on">For Super Game Boy games</string>
     <string name="value_gambatte_gbc_color_correction_always">Enabled</string>
     <string name="value_gambatte_gbc_color_correction_disabled">Disabled</string>
 

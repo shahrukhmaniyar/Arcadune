@@ -76,6 +76,8 @@ public:
 
     std::pair<int8_t *, size_t> serializeSRAM();
     jboolean unserializeSRAM(int8_t *data, size_t size);
+    std::vector<int8_t> serializeRTC();
+    bool unserializeRTC(const int8_t *data, size_t size);
 
     void onSurfaceCreated();
     void onSurfaceChanged(unsigned int width, unsigned int height);
@@ -181,6 +183,8 @@ private:
     void recreateVideoSurfaceLocked();
     std::vector<int8_t> captureSramVectorLocked();
     void restoreSramVectorLocked(const std::vector<int8_t>& sram);
+    std::vector<int8_t> captureMemoryVectorLocked(unsigned id);
+    void restoreMemoryVectorLocked(unsigned id, const std::vector<int8_t>& memory);
     bool reloadCurrentGameIntoCoreLocked();
     bool performCleanHardcoreRestartLocked();
 

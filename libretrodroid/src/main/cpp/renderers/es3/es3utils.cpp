@@ -69,7 +69,11 @@ std::unique_ptr<ES3Utils::Framebuffer> ES3Utils::createFramebuffer(
     }
 
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-        LOGE("Error while creating framebuffer. Leaving!");
+        LOGE("Error while creating a %ux%u framebuffer", width, height);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glBindRenderbuffer(GL_RENDERBUFFER, 0);
+        deleteFramebuffer(std::move(result));
         throw std::runtime_error("Cannot create framebuffer");
     }
 

@@ -95,7 +95,7 @@ fun SkinLayoutEditorScreen(
 
     // Pre-warm both orientations' artwork in memory so flipping Upright <-> Sideways renders in 0ms.
     LaunchedEffect(id, variant) {
-        if (variant == SkinVariant.CONSOLE) {
+        if (variant.usesArt) {
             withContext(Dispatchers.IO) {
                 SkinArtLoader.load(context, id.name, false)
                 SkinArtLoader.load(context, id.name, true)
@@ -428,6 +428,7 @@ private fun StudioShellStage(
             shell = shell,
             variant = variant,
             onVariantChange = onVariantChange,
+            offerDark = remember(id) { ArcaduneSkins.offersDark(id) },
             onResetAll = onResetAll,
             onDone = onDone,
             art = art,

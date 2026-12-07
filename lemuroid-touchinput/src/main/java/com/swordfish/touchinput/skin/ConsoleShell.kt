@@ -54,12 +54,27 @@ data class ScreenSpec(
      * in use and the controls are hidden): the core itself does not draw this arrangement (the DS sideways).
      */
     val cutsWithoutShell: Boolean = false,
-    /** Set, a single screen takes the whole [area] whatever its shape (the "Stretch to fill" screen size). */
+    /**
+     * Set, the screens take the whole [area] whatever its shape (the "Stretch to fill" screen size): one screen
+     * fills it, two keep their arrangement stretched over it.
+     */
     val fill: Boolean = false,
 ) {
     /** The screens placed as big as they fit in [area], centred. */
     fun fitIn(area: Rect): List<Rect> {
-        if (fill && screens.size == 1) return listOf(area)
+        if (fill) {
+            if (screens.size == 1) return listOf(area)
+            val scaleX = area.width / width
+            val scaleY = area.height / height
+            return screens.map {
+                Rect(
+                    area.left + it.x * scaleX,
+                    area.top + it.y * scaleY,
+                    area.left + (it.x + it.width) * scaleX,
+                    area.top + (it.y + it.height) * scaleY,
+                )
+            }
+        }
         val scale = minOf(area.width / width, area.height / height)
         val left = area.left + (area.width - width * scale) / 2
         val top = area.top + (area.height - height * scale) / 2
@@ -75,13 +90,22 @@ data class ScreenSpec(
 
     /**
      * This spec with the picture shape the player chose (Screen size): below 0 unchanged, 0 filling the screen
-     * area, above 0 that width / height ratio. Consoles with two screens keep their own arrangement.
+     * area, above 0 that width / height ratio. With two screens (the DS) each screen takes that shape, as one
+     * screen does, and they keep their arrangement; where each comes from in the core's picture does not change.
      */
     fun withPictureRatio(ratio: Float): ScreenSpec =
         when {
-            screens.size != 1 || srcScreens.size > 1 -> this
             ratio == 0f -> copy(fill = true)
-            ratio > 0f -> single(ratio * RATIO_UNIT, RATIO_UNIT)
+            ratio > 0f && screens.size == 1 && srcScreens.size <= 1 -> single(ratio * RATIO_UNIT, RATIO_UNIT)
+            ratio > 0f && screens.first().let { it.width > 0f && it.height > 0f } -> {
+                // The DS screens all have the same shape (4:3): widening them all alike gives each the ratio.
+                val main = screens.first()
+                val scaleX = ratio * main.height / main.width
+                copy(
+                    width = width * scaleX,
+                    screens = screens.map { SkinRect(it.x * scaleX, it.y, it.width * scaleX, it.height) },
+                )
+            }
             else -> this
         }
 
@@ -389,7 +413,11 @@ fun ConsoleShell(
                     if (layout != null && layout.style == SkinStyle.NES_CLASSIC && layout.width > 0f) {
                         val extraTop = (panel.top - bgArtTop).coerceAtLeast(0f)
                         translate(left = panel.left, top = panel.top) {
-                            drawNesDeckFace(panel.width / layout.width, extraTopPx = extraTop)
+                            drawNesDeckFace(
+                                panel.width / layout.width,
+                                extraTopPx = extraTop,
+                                dark = layout.isDarkNes(),
+                            )
                         }
                     }
                     if (bodyArt != null) {

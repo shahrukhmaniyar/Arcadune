@@ -6,6 +6,7 @@ import android.view.KeyEvent
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.input.InputKey
 import com.swordfish.lemuroid.app.shared.input.RetroKey
+import com.swordfish.lemuroid.app.shared.input.TurboKeys
 import com.swordfish.lemuroid.app.shared.input.bindingsOf
 import com.swordfish.lemuroid.app.shared.input.inputKeysOf
 import com.swordfish.lemuroid.app.shared.input.inputclass.getInputClass
@@ -73,7 +74,7 @@ class LemuroidInputDeviceGamePad(private val device: InputDevice) : LemuroidInpu
                 .toSet()
 
         return CUSTOMIZABLE_KEYS
-            .filter { it.keyCode !in keysMappedToAxis }
+            .filter { it.keyCode !in keysMappedToAxis } + TurboKeys.RETRO_KEYS
     }
 
     companion object {

@@ -43,6 +43,8 @@ class GameViewModelSaves(
     data class SaveSnapshot(
         val sram: ByteArray,
         val autoSave: SaveState?,
+        // The cartridge clock; empty for games without one.
+        val rtc: ByteArray = ByteArray(0),
     )
 
     suspend fun saveSlot(index: Int) {
@@ -100,7 +102,8 @@ class GameViewModelSaves(
         val retroGameView = retroGameView.retroGameView ?: return null
         val sramState = retroGameView.serializeSRAM(useEmulationThread)
         val autoSaveState = if (isAutoSaveEnabled()) getCurrentSaveState(useEmulationThread) else null
-        return SaveSnapshot(sramState, autoSaveState)
+        val rtcState = runCatching { retroGameView.serializeRTC(useEmulationThread) }.getOrDefault(ByteArray(0))
+        return SaveSnapshot(sramState, autoSaveState, rtcState)
     }
 
     /** Writes the snapshot to disk. Returns false when the battery save could not be written. */
@@ -114,6 +117,10 @@ class GameViewModelSaves(
             snapshot.autoSave != null,
         )
         val sramWritten = savesManager.setSaveRAM(game, snapshot.sram)
+        // The clock goes with a battery save that was written, so the two never disagree.
+        if (sramWritten && snapshot.sram.isNotEmpty()) {
+            savesManager.setRTC(game, snapshot.rtc)
+        }
         snapshot.autoSave?.let {
             runCatching { statesManager.setAutoSave(game, systemCoreConfig.coreID, it) }
                 .onFailure { e -> Timber.e(e, "Could not write the automatic save state") }

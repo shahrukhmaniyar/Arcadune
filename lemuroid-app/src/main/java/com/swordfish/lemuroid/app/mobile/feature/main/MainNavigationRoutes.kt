@@ -143,6 +143,15 @@ enum class MainRoute(
         parent = SETTINGS,
         showBottomNavigation = false,
     ),
+
+    /** One console's gamepad buttons ("all" for the mapping every console shares); [inputDevicesConsoleRoute]. */
+    SETTINGS_INPUT_DEVICES_CONSOLE(
+        route = "settings/inputdevices/console/{system}",
+        titleId = R.string.settings_gamepad_category_mapping,
+        parent = SETTINGS_INPUT_DEVICES,
+        arguments = listOf(navArgument("system") { type = NavType.StringType }),
+        showBottomNavigation = false,
+    ),
     SETTINGS_SAVE_SYNC(
         route = "settings/savesync",
         titleId = R.string.settings_title_save_sync,

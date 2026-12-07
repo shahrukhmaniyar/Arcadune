@@ -19,6 +19,8 @@
 #include "es3utils.h"
 #include "../../log.h"
 
+#include <stdexcept>
+
 namespace libretrodroid {
 
 FramebufferRenderer::FramebufferRenderer(
@@ -43,7 +45,8 @@ void FramebufferRenderer::onNewFrame(const void *data, unsigned width, unsigned 
     // The framebuffer starts at the game's base size, but a core may draw its frames at another size (SwanStation
     // draws at its display resolution) and says so here. Sized differently, the picture was clipped or only part of
     // it filled the screen; from the next frame on, the framebuffer matches what the core reports.
-    if (width > 0 && height > 0 && (width != this->width || height != this->height)) {
+    bool refused = width == refusedWidth && height == refusedHeight;
+    if (width > 0 && height > 0 && !refused && (width != this->width || height != this->height)) {
         updateRenderedResolution(width, height);
     }
 
@@ -54,17 +57,30 @@ void FramebufferRenderer::onNewFrame(const void *data, unsigned width, unsigned 
 }
 
 void FramebufferRenderer::initializeBuffers() {
-    framebuffers = ES3Utils::buildShaderPasses(width, height, shaders);
+    std::unique_ptr<ES3Utils::Framebuffers> newPasses = std::make_unique<ES3Utils::Framebuffers>();
+    std::unique_ptr<ES3Utils::Framebuffer> newFramebuffer;
+    try {
+        newPasses = ES3Utils::buildShaderPasses(width, height, shaders);
+        newFramebuffer = ES3Utils::createFramebuffer(width, height, shaders.linearTexture, false, depth, stencil);
+    } catch (const std::runtime_error &e) {
+        // A frame bigger than the GPU can draw into (a high resolution scale on a 640-wide screen) closed the
+        // game. With a working size from before, keep it: the picture may be cropped, but the game goes on and
+        // this size is not tried again.
+        if (builtWidth == 0 || builtHeight == 0) throw;
+        LOGE("Keeping the %ux%u framebuffer, %ux%u is too big", builtWidth, builtHeight, width, height);
+        for (auto &pass : *newPasses) ES3Utils::deleteFramebuffer(std::move(pass));
+        refusedWidth = width;
+        refusedHeight = height;
+        width = builtWidth;
+        height = builtHeight;
+        return;
+    }
 
+    framebuffers = std::move(newPasses);
     ES3Utils::deleteFramebuffer(std::move(framebuffer));
-    framebuffer = ES3Utils::createFramebuffer(
-        width,
-        height,
-        shaders.linearTexture,
-        false,
-        depth,
-        stencil
-    );
+    framebuffer = std::move(newFramebuffer);
+    builtWidth = width;
+    builtHeight = height;
 }
 
 uintptr_t FramebufferRenderer::getTexture() {

@@ -53,6 +53,12 @@ private:
     unsigned int width;
     unsigned int height;
 
+    // The last size that worked, and a size the GPU refused (so it is not tried on every frame).
+    unsigned int builtWidth = 0;
+    unsigned int builtHeight = 0;
+    unsigned int refusedWidth = 0;
+    unsigned int refusedHeight = 0;
+
     bool isDirty = false;
 
     std::unique_ptr<ES3Utils::Framebuffer> framebuffer = std::make_unique<ES3Utils::Framebuffer>();

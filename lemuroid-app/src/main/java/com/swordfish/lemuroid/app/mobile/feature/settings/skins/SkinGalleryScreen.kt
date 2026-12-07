@@ -269,7 +269,7 @@ internal suspend fun prewarmControllerGallery(
             SkinCustomizationStore.keyOf(id.name, false, skin.portrait)
             SkinCustomizationStore.keyOf(id.name, true, skin.landscape)
         }
-        if (includeArt && index < 8 && variant == SkinVariant.CONSOLE) {
+        if (includeArt && index < 8 && variant.usesArt) {
             SkinArtLoader.load(appContext, id.name, false)
             SkinArtLoader.load(appContext, id.name, true)
         }
@@ -409,6 +409,10 @@ fun SkinGalleryScreen(
                     state = state,
                     store = store,
                     refreshEpoch = refreshEpoch,
+                    // Keeps the list in step, or the card shows the old look again once it scrolls back in.
+                    onVariantChange = { picked ->
+                        loadedStates = loadedStates?.map { if (it.id == state.id) it.copy(variant = picked) else it }
+                    },
                     onSelectController = {
                         val targets = MultiControllerTargets[state.id].orEmpty()
                         if (targets.isNotEmpty()) {
@@ -450,6 +454,7 @@ private fun SkinCard(
     state: GalleryControllerState,
     store: SkinCustomizationStore,
     refreshEpoch: Int,
+    onVariantChange: (SkinVariant) -> Unit,
     onSelectController: () -> Unit,
     onEditOrientation: (Boolean) -> Unit,
 ) {
@@ -504,9 +509,11 @@ private fun SkinCard(
                 }
                 VariantSwitch(
                     variant = variant,
+                    offerDark = remember(id) { ArcaduneSkins.offersDark(id) },
                     onChange = {
                         variant = it
                         store.setVariant(id.name, it)
+                        onVariantChange(it)
                     },
                 )
             }
@@ -685,10 +692,10 @@ internal fun rememberSkinArt(
     val context = LocalContext.current.applicationContext
     var art by
         remember(id, variant, landscape) {
-            mutableStateOf(SkinArtLoader.cached(id.name, landscape).takeIf { variant == SkinVariant.CONSOLE })
+            mutableStateOf(SkinArtLoader.cached(id.name, landscape).takeIf { variant.usesArt })
         }
     LaunchedEffect(id, variant, landscape) {
-        if (variant != SkinVariant.CONSOLE) {
+        if (!variant.usesArt) {
             art = null
             return@LaunchedEffect
         }
@@ -702,16 +709,18 @@ internal fun rememberSkinArt(
     return art
 }
 
-/** Two halves of one small pill: the Console skin, or the Minimal one. */
+/** One small pill split in parts: the Console skin, the Minimal one, and Dark. */
 @Composable
 internal fun VariantSwitch(
     variant: SkinVariant,
+    offerDark: Boolean,
     onChange: (SkinVariant) -> Unit,
 ) = PillSwitch(
     options =
-        listOf(
+        listOfNotNull(
             SkinVariant.CONSOLE to R.string.skin_variant_console,
             SkinVariant.MINIMAL to R.string.skin_variant_minimal,
+            (SkinVariant.DARK to R.string.skin_variant_dark).takeIf { offerDark },
         ),
     selected = variant,
     onChange = onChange,

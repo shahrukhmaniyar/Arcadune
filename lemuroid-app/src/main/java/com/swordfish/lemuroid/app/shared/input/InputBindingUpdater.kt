@@ -5,6 +5,7 @@ import android.content.Intent
 import android.view.InputDevice
 import android.view.KeyEvent
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.lib.library.GameSystem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,12 +19,20 @@ class InputBindingUpdater(private val inputDeviceManager: InputDeviceManager, in
     val extras = parseExtras(intent)
 
     fun getTitle(context: Context): String {
+        extras.buttonName?.let { return context.getString(R.string.gamepad_binding_update_title_named, it) }
         val keyName = InputKey(extras.retroKey).displayName()
         return context.getString(R.string.gamepad_binding_update_title, keyName)
     }
 
     fun getMessage(context: Context): String {
-        return context.getString(R.string.gamepad_binding_update_description, extras.device.name)
+        val message = context.getString(R.string.gamepad_binding_update_description, extras.device.name)
+        val system = extras.systemId?.let { id -> GameSystem.all().firstOrNull { it.id.dbname == id } }
+        return if (system != null) {
+            val systemName = context.getString(system.titleResId)
+            message + "\n" + context.getString(R.string.gamepad_binding_update_system, systemName)
+        } else {
+            message
+        }
     }
 
     fun handleKeyEvent(event: KeyEvent): Boolean {
@@ -46,7 +55,9 @@ class InputBindingUpdater(private val inputDeviceManager: InputDeviceManager, in
         val device = event.device
         val keyCode = event.keyCode
         bindingScope.launch {
-            runCatching { inputDeviceManager.updateBinding(device, RetroKey(extras.retroKey), InputKey(keyCode)) }
+            runCatching {
+                inputDeviceManager.updateBinding(device, RetroKey(extras.retroKey), InputKey(keyCode), extras.systemId)
+            }
                 .onFailure { Timber.e(it, "Could not save the button binding") }
         }
 
@@ -66,13 +77,24 @@ class InputBindingUpdater(private val inputDeviceManager: InputDeviceManager, in
             intent.extras?.getInt(REQUEST_RETRO_KEY)
                 ?: throw IllegalArgumentException("REQUEST_RETRO_KEY has not been passed")
 
-        return IntentExtras(device, retroKey)
+        // Only set when a console's own mapping is being changed; otherwise the general mapping is.
+        val systemId = intent.extras?.getString(REQUEST_SYSTEM_ID)
+        val buttonName = intent.extras?.getString(REQUEST_BUTTON_NAME)
+
+        return IntentExtras(device, retroKey, systemId, buttonName)
     }
 
-    data class IntentExtras(val device: InputDevice, val retroKey: Int)
+    data class IntentExtras(
+        val device: InputDevice,
+        val retroKey: Int,
+        val systemId: String?,
+        val buttonName: String?,
+    )
 
     companion object {
         const val REQUEST_DEVICE = "REQUEST_DEVICE"
         const val REQUEST_RETRO_KEY = "REQUEST_RETRO_KEY"
+        const val REQUEST_SYSTEM_ID = "REQUEST_SYSTEM_ID"
+        const val REQUEST_BUTTON_NAME = "REQUEST_BUTTON_NAME"
     }
 }

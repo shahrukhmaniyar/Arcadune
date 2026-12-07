@@ -140,6 +140,10 @@ public class LibretroDroid {
     public static native byte[] serializeSRAM();
     public static native boolean unserializeSRAM(byte[] sram);
 
+    /** The cartridge clock (RETRO_MEMORY_RTC), kept like RetroArch's .rtc file; empty when the core has none. */
+    public static native byte[] serializeRTC();
+    public static native boolean unserializeRTC(byte[] rtc);
+
     public static native void updateVariable(Variable variable);
     public static native Variable[] getVariables();
 

@@ -375,6 +375,13 @@ class GLRetroView(
         }
     }
 
+    /** The cartridge clock, to save next to the battery save; empty when the game has none. */
+    fun serializeRTC(useEmulationThread: Boolean = true): ByteArray {
+        return runOnEmulationThread(useEmulationThread) {
+            LibretroDroid.serializeRTC()
+        }
+    }
+
     fun unserializeSRAM(
         data: ByteArray,
         useEmulationThread: Boolean = true,
@@ -578,6 +585,10 @@ class GLRetroView(
             data.saveRAMState?.let {
                 LibretroDroid.unserializeSRAM(data.saveRAMState)
                 data.saveRAMState = null
+            }
+            data.rtcState?.let {
+                LibretroDroid.unserializeRTC(it)
+                data.rtcState = null
             }
             LibretroDroid.onSurfaceCreated()
             isGameLoaded = true

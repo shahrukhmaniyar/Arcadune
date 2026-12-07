@@ -46,8 +46,11 @@ import com.swordfish.lemuroid.app.mobile.feature.settings.coreselection.CoresSel
 import com.swordfish.lemuroid.app.mobile.feature.settings.coreselection.CoresSelectionViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsViewModel
+import com.swordfish.lemuroid.app.mobile.feature.settings.inputdevices.ALL_CONSOLES_ROUTE_ID
+import com.swordfish.lemuroid.app.mobile.feature.settings.inputdevices.InputDevicesConsoleScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.inputdevices.InputDevicesSettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.inputdevices.InputDevicesSettingsViewModel
+import com.swordfish.lemuroid.app.mobile.feature.settings.inputdevices.inputDevicesConsoleRoute
 import com.swordfish.lemuroid.app.mobile.feature.settings.saves.SavesSettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.saves.SavesSettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SaveSyncSettingsScreen
@@ -411,6 +414,30 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                                         InputDevicesSettingsViewModel.Factory(
                                             applicationContext,
                                             inputDeviceManager,
+                                        ),
+                                ),
+                            onConsoleSelected = { systemId ->
+                                navController.navigate(inputDevicesConsoleRoute(systemId)) { launchSingleTop = true }
+                            },
+                        )
+                    }
+                    composable(
+                        route = MainRoute.SETTINGS_INPUT_DEVICES_CONSOLE,
+                        navController = navController,
+                        onHelpPressed = onHelpPressed,
+                        mainUIState = mainUIState,
+                    ) { entry ->
+                        val systemId = entry.arguments?.getString("system")?.takeIf { it != ALL_CONSOLES_ROUTE_ID }
+                        InputDevicesConsoleScreen(
+                            modifier = Modifier.fillMaxSize(),
+                            systemId = systemId,
+                            viewModel =
+                                viewModel(
+                                    factory =
+                                        InputDevicesSettingsViewModel.Factory(
+                                            applicationContext,
+                                            inputDeviceManager,
+                                            systemId,
                                         ),
                                 ),
                         )

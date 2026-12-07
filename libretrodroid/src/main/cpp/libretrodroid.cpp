@@ -1095,6 +1095,52 @@ void LibretroDroid::afterGameLoad() {
     Achievements::getInstance().notifyJavaEventsIfPending();
 }
 
+std::vector<int8_t> LibretroDroid::captureMemoryVectorLocked(unsigned id) {
+    if (!core) {
+        return {};
+    }
+    size_t size = core->retro_get_memory_size(id);
+    const auto* ptr = static_cast<const int8_t*>(core->retro_get_memory_data(id));
+    if (size == 0 || ptr == nullptr) {
+        return {};
+    }
+    return std::vector<int8_t>(ptr, ptr + size);
+}
+
+// Only a block of exactly the core's size is taken: a clock from another core would set it to nonsense.
+void LibretroDroid::restoreMemoryVectorLocked(unsigned id, const std::vector<int8_t>& memory) {
+    if (!core || memory.empty()) {
+        return;
+    }
+    size_t size = core->retro_get_memory_size(id);
+    void* ptr = core->retro_get_memory_data(id);
+    if (ptr != nullptr && memory.size() == size) {
+        memcpy(ptr, memory.data(), size);
+    } else {
+        LOGW("Skipping memory %u restore: %zu bytes for a block of %zu", id, memory.size(), size);
+    }
+}
+
+std::vector<int8_t> LibretroDroid::serializeRTC() {
+    std::lock_guard<std::mutex> lock(coreLock);
+    if (sramLoadFailedSizeMismatch_) {
+        return {};
+    }
+    return captureMemoryVectorLocked(RETRO_MEMORY_RTC);
+}
+
+bool LibretroDroid::unserializeRTC(const int8_t* data, size_t size) {
+    std::lock_guard<std::mutex> lock(coreLock);
+    size_t coreSize = core ? core->retro_get_memory_size(RETRO_MEMORY_RTC) : 0;
+    if (!core || data == nullptr || size == 0 || size != coreSize) {
+        LOGW("Cartridge clock not loaded: %zu bytes saved, the core has %zu", size, coreSize);
+        return false;
+    }
+    LOGI("Cartridge clock loaded (%zu bytes)", size);
+    restoreMemoryVectorLocked(RETRO_MEMORY_RTC, std::vector<int8_t>(data, data + size));
+    return true;
+}
+
 std::vector<int8_t> LibretroDroid::captureSramVectorLocked() {
     if (!core) {
         return {};
@@ -1145,6 +1191,7 @@ bool LibretroDroid::performCleanHardcoreRestartLocked() {
         }
 
         std::vector<int8_t> savedSram = captureSramVectorLocked();
+        std::vector<int8_t> savedRtc = captureMemoryVectorLocked(RETRO_MEMORY_RTC);
         const bool wasResumed = (input != nullptr);
         const bool hadVideo = (video != nullptr);
 
@@ -1196,6 +1243,7 @@ bool LibretroDroid::performCleanHardcoreRestartLocked() {
         }
 
         restoreSramVectorLocked(savedSram);
+        restoreMemoryVectorLocked(RETRO_MEMORY_RTC, savedRtc);
         refreshAvAndAudioLocked();
 
         if (hadVideo && eglGetCurrentContext() != EGL_NO_CONTEXT) {

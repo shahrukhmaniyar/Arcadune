@@ -66,6 +66,58 @@ object ControllerConfigs {
                 ),
         )
 
+    // Light guns. Each is a choice for the port the console plugs its gun into, next to a pad with the same skin
+    // whose libretro id puts the port back to a normal pad when the gun is switched off (without it the core kept
+    // the gun until the game restarted). The skin stays the console's own; the game screen takes the shots.
+    // The ids are RETRO_DEVICE_SUBCLASS(base, n) = ((n + 1) << 8) | base, as each core declares them.
+    private const val RETRO_DEVICE_JOYPAD = 1
+    private const val RETRO_DEVICE_MOUSE = 2
+    private const val RETRO_DEVICE_LIGHTGUN = 4
+
+    private fun subclass(
+        base: Int,
+        index: Int,
+    ) = ((index + 1) shl 8) or base
+
+    /** FCEUmm, NES port 2 (where Duck Hunt reads the Zapper): "Auto", the core's own default. */
+    val NES_PORT_2 = NES.copy(libretroDescriptor = "Auto", libretroId = RETRO_DEVICE_JOYPAD)
+
+    /** FCEUmm: RETRO_DEVICE_ZAPPER = RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_MOUSE, 0), read as a light gun. */
+    val NES_ZAPPER =
+        NES.copy(
+            name = "zapper",
+            displayName = R.string.controller_light_gun_zapper,
+            libretroDescriptor = "Zapper",
+            libretroId = subclass(RETRO_DEVICE_MOUSE, 0),
+            lightGun = true,
+        )
+
+    /** Snes9x, SNES port 2: "SNES Joypad", the core's own default. */
+    val SNES_PORT_2 = SNES.copy(libretroDescriptor = "SNES Joypad", libretroId = RETRO_DEVICE_JOYPAD)
+
+    /** Snes9x: RETRO_DEVICE_LIGHTGUN_SUPER_SCOPE = (1 << 8) | RETRO_DEVICE_LIGHTGUN, port 2 only. */
+    val SNES_SUPER_SCOPE =
+        SNES.copy(
+            name = "super_scope",
+            displayName = R.string.controller_light_gun_super_scope,
+            libretroDescriptor = "SuperScope",
+            libretroId = subclass(RETRO_DEVICE_LIGHTGUN, 0),
+            lightGun = true,
+        )
+
+    /** Genesis Plus GX, Master System port 1: "Joypad Auto", the core's own default. */
+    val SMS_GPGX_PORT_1 = SMS.copy(libretroDescriptor = "Joypad Auto", libretroId = RETRO_DEVICE_JOYPAD)
+
+    /** Genesis Plus GX: RETRO_DEVICE_PHASER = RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0). */
+    val SMS_LIGHT_PHASER =
+        SMS.copy(
+            name = "light_phaser",
+            displayName = R.string.controller_light_gun_phaser,
+            libretroDescriptor = "MS Light Phaser",
+            libretroId = subclass(RETRO_DEVICE_LIGHTGUN, 0),
+            lightGun = true,
+        )
+
     val GENESIS_6 =
         ControllerConfig(
             "default_6",

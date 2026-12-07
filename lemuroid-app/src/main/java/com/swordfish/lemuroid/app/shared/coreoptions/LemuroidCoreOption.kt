@@ -43,7 +43,7 @@ data class LemuroidCoreOption(
     }
 
     private fun getCorrectExposedSettings(): List<ExposedSetting.Value> {
-        return exposedSetting.values
+        return exposedSetting.valuesForThisPhone()
             .filter { it.key in coreOption.optionValues }
     }
 }

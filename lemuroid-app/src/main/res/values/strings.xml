@@ -61,6 +61,22 @@
     <string name="settings_gamepad_category_general">General</string>
     <string name="settings_gamepad_title_reset_bindings">Reset bindings</string>
     <string name="settings_gamepad_title_game_menu">Menu</string>
+    <string name="settings_gamepad_category_mapping">Button mapping</string>
+    <string name="settings_gamepad_title_console">Console</string>
+    <string name="settings_gamepad_console_all">All consoles</string>
+    <string name="settings_gamepad_console_description">Tap a console to change its buttons. A console you have not changed uses the buttons for all consoles. Turbo buttons press their button over and over while you hold them.</string>
+    <string name="settings_gamepad_console_all_summary">The buttons every console uses, and the shortcuts</string>
+    <string name="settings_gamepad_console_own">Own buttons</string>
+    <string name="settings_gamepad_console_shared">Same as all consoles</string>
+    <string name="settings_gamepad_none_connected">Connect a gamepad or keyboard to change its buttons.</string>
+    <string name="settings_gamepad_none_enabled">Turn on a gamepad under Enabled devices to change its buttons.</string>
+    <string name="settings_gamepad_title_unbind_all">Unbind all buttons</string>
+    <string name="settings_gamepad_summary_unbind_all">Leaves every button empty except Options, so you can map them one by one</string>
+    <string name="settings_gamepad_title_reset_console">Use the mapping for all consoles</string>
+    <string name="settings_gamepad_summary_reset_console_own">%1$s has its own mapping on this gamepad. Tap to remove it.</string>
+    <string name="settings_gamepad_summary_reset_console_shared">%1$s uses the mapping for all consoles. Change a button to give it its own.</string>
+    <string name="settings_gamepad_summary_reset_bindings">Every gamepad and every console goes back to the default mapping</string>
+    <string name="gamepad_binding_update_system">Only for %1$s.</string>
 
     <string name="settings_title_open_cores_selection">Change Cores</string>
     <string name="settings_description_open_cores_selection">Select which core is associated to a system</string>
@@ -217,6 +233,7 @@
     <string name="skin_gallery_customized_badge">Edited</string>
     <string name="skin_variant_console">Console</string>
     <string name="skin_variant_minimal">Minimal</string>
+    <string name="skin_variant_dark">Dark</string>
     <string name="skin_layout_edit">Customize layout</string>
     <string name="skin_layout_title">Controller layout</string>
     <string name="skin_layout_upright">Upright</string>
@@ -369,6 +386,7 @@
     <string name="tv_home_section_settings">Settings</string>
 
     <string name="gamepad_binding_update_title">Associate \"RetroPad %1$s\"</string>
+    <string name="gamepad_binding_update_title_named">Map \"%1$s\"</string>
     <string name="gamepad_binding_update_description">Press a button on your \"%1$s\"</string>
     <string name="shortcut_not_set">Not set</string>
     <string name="home_roms_access_lost_title">Choose your ROMs folder again</string>

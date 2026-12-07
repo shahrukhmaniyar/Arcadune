@@ -28,6 +28,18 @@ Arcadune is an open-source multi-system retro game emulator for Android built on
 
 Both editions share the same package ID (`io.github.shahrukhmaniyar.arcadune`), so you can install either one on top of the other without losing your library, saves, or settings. All releases are available on the [Releases page](https://github.com/shahrukhmaniyar/Arcadune/releases). Arcadune requires Android 6.0 or newer and includes built-in update checks under **Settings > Updates**.
 
+## What's New in 1.1.8
+
+- **Light guns:** NES Zapper, SNES Super Scope and Master System Light Phaser. Tap the picture to aim and shoot. Known gun games like Duck Hunt start on the gun by themselves, and the choice is kept per game.
+- **Gamepad buttons per console:** each console can have its own mapping in Settings > External devices, with its own button names, plus Turbo A, B, X, Y, L1 and R1.
+- **Dark skins:** every console with colours now has Console, Minimal and Dark looks.
+- **Pokémon Gold, Silver and Crystal keep their clock** when the game is closed.
+- **Super Game Boy** border and colours with SameBoy on Game Boy.
+- **PlayStation:** DualShock works again in older games like the first Crash in SwanStation, Ape Escape no longer closes at a high resolution scale, and Resolution scaling goes up to 16x on phones whose graphics chip can hold it.
+- **DS screen size** of its own, and Stretch to fill keeps both screens side by side sideways.
+
+The full list is in the [1.1.8 release notes](docs/RELEASE_NOTES_1.1.8.md).
+
 ## What's New in 1.1.7
 
 - **Sega SG-1000** is now its own console, with its own page, skin and RetroAchievements (its games used to be mixed in with the Master System).

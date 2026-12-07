@@ -186,7 +186,10 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
         val controlsVisible = touchControllerSettings != null && touchControlsVisibleState.value
         val editingControls = remember(viewModel) { viewModel.isEditControlShown() }.collectAsState(false)
         val renderSkin = controlsVisible || editingControls.value
-        val skinTakesScreenTouches = skin != null && controlsVisible && controllerId?.hasTwoScreens() == true
+        // A light gun (Zapper, Super Scope, Light Phaser) aims and shoots with touches on the game screen.
+        val lightGunActive = remember(viewModel) { viewModel.isLightGunActive() }.collectAsState(false).value
+        val skinTakesScreenTouches =
+            skin != null && controlsVisible && (controllerId?.hasTwoScreens() == true || lightGunActive)
         // One saved set of changes per controller, orientation and layout version, shared with Settings.
         val skinKey =
             skin?.let {
@@ -211,13 +214,13 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             remember(controllerName, skinVariant.value, isLandscape) {
                 mutableStateOf(
                     controllerName
-                        ?.takeIf { skinVariant.value == SkinVariant.CONSOLE }
+                        ?.takeIf { skinVariant.value.usesArt }
                         ?.let { SkinArtLoader.cached(it, isLandscape) },
                 )
             }
         LaunchedEffect(controllerName, skinVariant.value, isLandscape) {
             skinArt =
-                if (controllerName != null && skinVariant.value == SkinVariant.CONSOLE) {
+                if (controllerName != null && skinVariant.value.usesArt) {
                     withContext(Dispatchers.IO) { SkinArtLoader.load(screenContext, controllerName, isLandscape) }
                 } else {
                     null
@@ -384,6 +387,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                     input = skinInput,
                     gameView = fullPos,
                     takesScreenTouches = skinTakesScreenTouches,
+                    lightGun = lightGunActive,
                     art = skinArt,
                     glassBody = glassBody,
                     pictureRatio = pictureRatio,
@@ -474,6 +478,10 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 maxBodyTop = skinPlacement.value?.maxBodyTop ?: 0f,
                 art = skinArt,
                 variant = skinVariant.value,
+                offerDark =
+                    remember(controllerName) {
+                        currentControllerConfig?.touchControllerID?.let(ArcaduneSkins::offersDark) == true
+                    },
                 onVariantChange = { variant ->
                     skinVariant.value = variant
                     controllerName?.let { skinStore.setVariant(it, variant) }
@@ -537,6 +545,7 @@ private fun PadKitScope.SkinnedGameLayout(
     input: SkinInput,
     gameView: Rect?,
     takesScreenTouches: Boolean,
+    lightGun: Boolean,
     art: SkinArt?,
     glassBody: Boolean,
     pictureRatio: Float = -1f,
@@ -547,7 +556,8 @@ private fun PadKitScope.SkinnedGameLayout(
     val layout = if (isLandscape) skin.landscape else skin.portrait
     // Sideways, Stretch to fill means the whole screen: the shell's side wings are left out and the controls sit
     // over the game, as with skins without a sideways shell (it used to fill only the window between the wings).
-    val stretchSideways = isLandscape && pictureRatio == 0f
+    // Not on the DS: its small touch screen would end up under the buttons, so it fills the window between them.
+    val stretchSideways = isLandscape && pictureRatio == 0f && !controllerId.hasTwoScreens()
     val shell = controlsVisible && (!isLandscape || (layout.screenArea != null && !stretchSideways))
     var origin by remember { mutableStateOf(Offset.Zero) }
 
@@ -621,7 +631,10 @@ private fun PadKitScope.SkinnedGameLayout(
             }
 
         val touchIndices =
-            if (takesScreenTouches) {
+            if (takesScreenTouches && lightGun && !controllerId.hasTwoScreens()) {
+                // A light gun shoots anywhere on the game screen.
+                windows.indices.toSet()
+            } else if (takesScreenTouches) {
                 ScreenSpecs.touchWindowIndices(controllerId, screenValues, isLandscape)
             } else {
                 emptySet()

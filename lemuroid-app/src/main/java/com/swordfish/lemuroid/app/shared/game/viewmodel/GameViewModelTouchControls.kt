@@ -116,6 +116,13 @@ class GameViewModelTouchControls(
             .distinctUntilChanged()
     }
 
+    /** Whether a light gun is plugged into any port: the game screen then takes touches to aim and shoot. */
+    fun isLightGunActive(): Flow<Boolean> {
+        return inputs.getControllerConfigState()
+            .map { configs -> configs.values.any { it.lightGun } }
+            .distinctUntilChanged()
+    }
+
     fun handleVirtualInputEvent(events: List<InputEvent>) {
         val menuEvent = events.firstOrNull { it is InputEvent.Button && it.id == KeyEvent.KEYCODE_BUTTON_MODE }
         if (menuEvent != null) {

@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.FormatColorFill
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Functions
 import androidx.compose.material.icons.filled.Gamepad
+import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.History
@@ -200,7 +201,13 @@ internal fun GameMenuCoreOptionsScreen(
 
     if (selectedSetting != null) {
         val activePads = maxOf(1, connectedGamePads)
-        if (selectedSetting is GameSettingSelection.Controller && selectedSetting.port >= activePads) {
+        if (selectedSetting is GameSettingSelection.Controller &&
+            !ControllerConfig.isPortShown(
+                selectedSetting.port,
+                activePads,
+                gameMenuRequest.coreConfig.controllerConfigs[selectedSetting.port],
+            )
+        ) {
             LaunchedEffect(selectedSetting, activePads) { onSettingApplied() }
             return
         }
@@ -284,7 +291,13 @@ internal fun GameMenuCoreOptionsScreen(
                             if (ScreenSize.appliesTo(game.systemId)) {
                                 ScreenSizeTile(
                                     context,
-                                    if (gameOnly.value) gameScreenSizeKey(game) else globalScreenSizeKey(context),
+                                    if (gameOnly.value) {
+                                        gameScreenSizeKey(
+                                            game,
+                                        )
+                                    } else {
+                                        consoleScreenSizeKey(context, game)
+                                    },
                                 ) { onOpenSetting(GameSettingSelection.ScreenSizeChoice) }
                             }
                             // Game Boy and Game Boy Color: Arcadune's own sound smoothing (see AudioSmoothing). It is
@@ -401,7 +414,7 @@ private fun SettingChoicePage(
                     context.resources.getStringArray(R.array.pref_key_screen_size_display_names).toList()
                 }
             if (values.isEmpty()) return
-            val preferenceKey = if (gameOnly.value) gameScreenSizeKey(game) else globalScreenSizeKey(context)
+            val preferenceKey = if (gameOnly.value) gameScreenSizeKey(game) else consoleScreenSizeKey(context, game)
             val state = indexPreferenceState(preferenceKey, values.first(), values)
             val icons = remember(values) { values.map(::screenSizeChoiceIcon) }
             GameMenuChoiceScreen(
@@ -524,12 +537,14 @@ private fun SettingChoicePage(
             val configNames = remember(configs) { configs.map { it.name } }
             val state =
                 indexPreferenceState(
-                    ControllerConfigsManager.getSharedPreferencesId(
+                    ControllerConfigsManager.getPreferenceKey(
                         game.systemId,
                         gameMenuRequest.coreConfig.coreID,
                         selection.port,
+                        configs,
+                        game,
                     ),
-                    configNames.first(),
+                    ControllerConfigsManager.getDefaultConfig(configs, game).name,
                     configNames,
                 )
             GameMenuChoiceScreen(
@@ -640,7 +655,16 @@ private fun gameScreenFilterKey(game: Game) =
         game.fileName,
     )
 
-private fun globalScreenSizeKey(context: Context) = context.getString(R.string.pref_key_screen_size)
+/** The Screen size for every game of the console: the one in Settings, or the DS's own (see [ScreenSize]). */
+private fun consoleScreenSizeKey(
+    context: Context,
+    game: Game,
+): String =
+    if (ScreenSize.hasOwnConsoleSetting(game.systemId)) {
+        ScreenSize.consolePreferenceKey(game.systemId)
+    } else {
+        context.getString(R.string.pref_key_screen_size)
+    }
 
 private fun gameScreenSizeKey(game: Game) =
     CoreVariablesManager.computeGameScreenSizeKey(
@@ -663,7 +687,7 @@ private fun copySystemSettingsToGame(
         )
         putString(
             gameScreenSizeKey(game),
-            preferences.getString(globalScreenSizeKey(context), null) ?: "original",
+            preferences.getString(consoleScreenSizeKey(context, game), null) ?: "original",
         )
         for (option in options) {
             val values = option.getEntriesValues()
@@ -761,9 +785,9 @@ private fun ControllerTiles(
     onOpenSetting: (GameSettingSelection) -> Unit,
 ) {
     val controllers = gameMenuRequest.coreConfig.controllerConfigs
-    (0 until connectedGamePads)
+    controllers.keys.sorted()
+        .filter { port -> ControllerConfig.isPortShown(port, connectedGamePads, controllers[port]) }
         .map { it to controllers[it] }
-        .filter { (_, configs) -> configs != null && configs.size >= 2 }
         .forEach { (port, configs) ->
             val safeConfigs = configs!!
             ListSettingTile(
@@ -771,12 +795,14 @@ private fun ControllerTiles(
                 items = safeConfigs.map { stringResource(it.displayName) },
                 state =
                     indexPreferenceState(
-                        ControllerConfigsManager.getSharedPreferencesId(
+                        ControllerConfigsManager.getPreferenceKey(
                             gameMenuRequest.game.systemId,
                             gameMenuRequest.coreConfig.coreID,
                             port,
+                            safeConfigs,
+                            gameMenuRequest.game,
                         ),
-                        safeConfigs.first().name,
+                        ControllerConfigsManager.getDefaultConfig(safeConfigs, gameMenuRequest.game).name,
                         safeConfigs.map { it.name },
                     ),
                 icon = if (port == 0) Icons.Filled.Gamepad else Icons.Filled.VideogameAsset,
@@ -997,6 +1023,7 @@ private fun coreOptionChoiceIcon(
 private fun controllerChoiceIcon(config: ControllerConfig): ImageVector {
     val name = config.name.lowercase(Locale.ROOT)
     return when {
+        config.lightGun -> Icons.Filled.GpsFixed
         name.contains("auto") -> Icons.Filled.AutoFixHigh
         name.contains("mouse") -> Icons.Filled.Mouse
         name.contains("landscape") -> Icons.Filled.ScreenLockLandscape

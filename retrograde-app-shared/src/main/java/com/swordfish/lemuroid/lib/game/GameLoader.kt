@@ -159,6 +159,9 @@ class GameLoader(
                                 }
                             }
 
+                        // The cartridge clock is optional: one that cannot be read never stops the game.
+                        val rtcJob = async { savesManager.getRTC(game) }
+
                         val coreVariablesJob =
                             async {
                                 coreVariablesManager.getOptionsForCore(system.id, systemCoreConfig, game)
@@ -182,7 +185,13 @@ class GameLoader(
                                 null
                             }
 
-                        PreparedGame(gameFilesJob.await(), saveRAM.data, quickSaveData, coreVariablesJob.await())
+                        PreparedGame(
+                            gameFilesJob.await(),
+                            saveRAM.data,
+                            rtcJob.await(),
+                            quickSaveData,
+                            coreVariablesJob.await(),
+                        )
                     }
                 val gameFiles = prepared.gameFiles
                 val saveRAMData = prepared.saveRAMData
@@ -200,6 +209,7 @@ class GameLoader(
                             gameFiles,
                             quickSaveData,
                             saveRAMData,
+                            prepared.rtcData,
                             coreVariables,
                             systemDirectory,
                             savesDirectory,
@@ -234,6 +244,7 @@ class GameLoader(
     private data class PreparedGame(
         val gameFiles: RomFiles,
         val saveRAMData: ByteArray?,
+        val rtcData: ByteArray?,
         val quickSaveData: SaveState?,
         val coreVariables: Array<CoreVariable>,
     )
@@ -245,6 +256,7 @@ class GameLoader(
         val gameFiles: RomFiles,
         val quickSaveData: SaveState?,
         val saveRAMData: ByteArray?,
+        val rtcData: ByteArray?,
         val coreVariables: Array<CoreVariable>,
         val systemDirectory: File,
         val savesDirectory: File,

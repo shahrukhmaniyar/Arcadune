@@ -58,17 +58,37 @@ class CoreVariablesManager(private val sharedPreferences: Lazy<SharedPreferences
                 (exposedKeys + exposedAdvancedKeys).map { it.key }
                     .map { "$prefix$it" }
 
+            val allowedValues =
+                (exposedKeys + exposedAdvancedKeys)
+                    .filter { it.values.isNotEmpty() }
+                    .associate { setting -> setting.key to setting.valuesForThisPhone().map { it.key } }
+
             sharedPreferences.get().all.filter { it.key in requestedKeys }
-                .map { (key, value) ->
+                .mapNotNull { (key, value) ->
                     val result =
                         when (value!!) {
                             is Boolean -> if (value as Boolean) "enabled" else "disabled"
                             is String -> value as String
                             else -> throw InvalidParameterException("Invalid setting in SharedPreferences")
                         }
-                    CoreVariable(key.removePrefix(prefix), result)
+                    val name = key.removePrefix(prefix)
+                    keepAllowed(result, allowedValues[name])?.let { CoreVariable(name, it) }
                 }
         }
+
+    /**
+     * A choice this phone cannot use (a resolution scale of 16 saved before the list was limited to what the
+     * GPU holds, or settings brought over from a stronger phone) becomes the nearest value still offered below
+     * it, or the core's default when none is.
+     */
+    private fun keepAllowed(
+        value: String,
+        allowed: List<String>?,
+    ): String? {
+        if (allowed == null || value in allowed) return value
+        val number = value.toIntOrNull() ?: return null
+        return allowed.mapNotNull { it.toIntOrNull() }.filter { it <= number }.maxOrNull()?.toString()
+    }
 
     companion object {
         private const val RETRO_OPTION_PREFIX = "cv"

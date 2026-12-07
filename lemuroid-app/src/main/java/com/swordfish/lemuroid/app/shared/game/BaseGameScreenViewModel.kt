@@ -171,6 +171,7 @@ class BaseGameScreenViewModel(
         GameViewModelInput(
             appContext,
             system,
+            game,
             systemCoreConfig,
             inputDeviceManager,
             controllerConfigsManager,
@@ -395,7 +396,9 @@ class BaseGameScreenViewModel(
                 runCatching {
                     val sram = withContext(Dispatchers.IO) { view.serializeSRAM(true) }
                     if (sram.isNotEmpty()) {
-                        savesManager.setSaveRAM(game, sram)
+                        if (savesManager.setSaveRAM(game, sram)) {
+                            savesManager.setRTC(game, withContext(Dispatchers.IO) { view.serializeRTC(true) })
+                        }
                     }
                 }.onFailure { Timber.w(it, "Could not flush SRAM before Hardcore clean restart") }
 
@@ -475,6 +478,10 @@ class BaseGameScreenViewModel(
 
     fun getTouchControllerConfig(): Flow<ControllerConfig> {
         return touchControls.getTouchControllerConfig()
+    }
+
+    fun isLightGunActive(): Flow<Boolean> {
+        return touchControls.isLightGunActive()
     }
 
     fun getAvailableTouchControllerConfigs(): List<ControllerConfig> {
