@@ -24,9 +24,9 @@ Arcadune is an open-source multi-system retro game emulator for Android built on
 
 ## Download
 
-**[Download Arcadune (Lite)](https://github.com/shahrukhmaniyar/Arcadune/releases/latest/download/Arcadune.apk)** (about 13 MB) — Downloads each console's emulator core automatically from Arcadune's GitHub Releases the first time you launch a game for that system, then plays offline.
+**[Download Arcadune (Lite)](https://github.com/shahrukhmaniyar/Arcadune/releases/latest/download/Arcadune.apk)** (about 17 MB) — Downloads each console's emulator core automatically from Arcadune's GitHub Releases the first time you launch a game for that system, then plays offline.
 
-**[Download Arcadune (Full)](https://github.com/shahrukhmaniyar/Arcadune/releases/latest/download/Arcadune-full.apk)** (about 124 MB) — Bundles all 29 default emulator cores inside the APK so every supported console works 100% offline from the start, while keeping 23 optional alternative cores available as lightweight on-demand downloads under **Settings > Change Cores**.
+**[Download Arcadune (Full)](https://github.com/shahrukhmaniyar/Arcadune/releases/latest/download/Arcadune-full.apk)** (about 129 MB) — Bundles all 29 default emulator cores inside the APK so every supported console works 100% offline from the start, while keeping 23 optional alternative cores available as lightweight on-demand downloads under **Settings > Change Cores**.
 
 Both editions share the same package ID (`io.github.shahrukhmaniyar.arcadune`), so you can install either one on top of the other without losing your library, saves, or settings. All releases are available on the [Releases page](https://github.com/shahrukhmaniyar/Arcadune/releases). Arcadune requires Android 6.0 or newer and includes built-in update checks under **Settings > Updates**.
 
