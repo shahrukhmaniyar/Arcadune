@@ -19,4 +19,4 @@ Open games from other frontends, cheats from the library, a full-screen DS, and 
 
 - **Starting a game from a frontend while another game was running** showed a black screen. You are now taken back to the running game with a message.
 - **No sound after pausing**, when headphones, Bluetooth or a screen recorder changed the sound output while the game was paused. The game stayed silent until it was opened again; the sound now comes back.
-- **Cheat names with "&amp;"** and other web escapes are now shown properly (like "Mario & Luigi").
+- **Cheat names showed `&amp;` instead of `&`** (like "Mario `&amp;` Luigi"): they now show the plain character.
