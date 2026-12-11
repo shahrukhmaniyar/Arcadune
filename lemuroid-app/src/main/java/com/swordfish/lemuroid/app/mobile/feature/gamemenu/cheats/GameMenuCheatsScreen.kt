@@ -59,6 +59,7 @@ import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ArcaduneIconBadge
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ArcaduneIconPill
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ArcadunePillButton
 import com.swordfish.lemuroid.app.shared.achievements.RetroAchievementsSessionHolder
+import com.swordfish.lemuroid.lib.cheats.ChtParser
 
 @Composable
 fun GameMenuCheatsScreen(
@@ -66,6 +67,7 @@ fun GameMenuCheatsScreen(
     addingCheat: Boolean = false,
     onOpenAddCheat: () -> Unit = {},
     onCloseAddCheat: () -> Unit = {},
+    hint: Int = R.string.cheats_take_effect_hint,
 ) {
     val state by viewModel.state.collectAsState()
     val achievementsState by RetroAchievementsSessionHolder.state.collectAsState()
@@ -174,7 +176,7 @@ fun GameMenuCheatsScreen(
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(
-                            text = stringResource(R.string.cheats_take_effect_hint),
+                            text = stringResource(hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = ArcaduneColors.OnSurfaceDim,
                         )
@@ -250,7 +252,7 @@ fun GameMenuCheatsScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
-                                text = cheat.description,
+                                text = ChtParser.decodeEntities(cheat.description),
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                                 color = ArcaduneColors.OnSurface,
                             )

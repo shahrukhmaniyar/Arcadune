@@ -24,7 +24,7 @@ object ChtParser {
             val index = match.groupValues[1].toIntOrNull() ?: continue
             val value = unquote(match.groupValues[3])
             when (match.groupValues[2]) {
-                "desc" -> descriptions[index] = value
+                "desc" -> descriptions[index] = decodeEntities(value)
                 "code" -> codes[index] = value
             }
         }
@@ -38,4 +38,14 @@ object ChtParser {
     }
 
     private fun unquote(value: String): String = value.removeSurrounding("\"").trim()
+
+    // Some libretro cheat names were saved with web escapes, like "Mario &amp; Luigi".
+    fun decodeEntities(text: String): String =
+        text
+            .replace("&quot;", "\"")
+            .replace("&#39;", "'")
+            .replace("&apos;", "'")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&amp;", "&")
 }

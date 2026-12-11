@@ -34,6 +34,7 @@ import com.swordfish.libretrodroid.ImmersiveMode
 import com.swordfish.libretrodroid.Variable
 import com.swordfish.libretrodroid.ViewportAlignment
 import com.swordfish.libretrodroid.VirtualFile
+import com.swordfish.touchinput.skin.SmallScreenCorner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -98,6 +99,11 @@ class GameViewModelRetroGameView(
     val pictureRatio: StateFlow<Float> =
         screenSizeState.map { ScreenSize.ratioOf(it, system.id.dbname) }.stateIn(scope, SharingStarted.Eagerly, -1f)
 
+    private val smallScreenCornerState = MutableStateFlow<SmallScreenCorner?>(null)
+
+    /** Where the DS small screen floats sideways on Stretch to fill (null until the setting is read). */
+    val smallScreenCorner: StateFlow<SmallScreenCorner?> = smallScreenCornerState
+
     private val retroGameViewFlow = MutableStateFlow<GLRetroView?>(null)
     var retroGameView: GLRetroView? by MutableStateProperty(retroGameViewFlow)
 
@@ -123,6 +129,7 @@ class GameViewModelRetroGameView(
         currentGame = game
         currentScreenFilter = filter
         currentScreenSize = settingsManager.screenSize(game)
+        smallScreenCornerState.value = settingsManager.dsSmallScreen()
         currentSmoothSound = settingsManager.smoothSound(game.systemId)
         val hdMode = settingsManager.hdMode()
         val hdModeQuality = settingsManager.hdModeQuality()
@@ -375,6 +382,7 @@ class GameViewModelRetroGameView(
             currentScreenSize = size
             retroGameView?.aspectRatioOverride = ScreenSize.ratioOf(size, system.id.dbname)
         }
+        smallScreenCornerState.value = settingsManager.dsSmallScreen()
         val smooth = settingsManager.smoothSound(game.systemId)
         if (smooth != currentSmoothSound) {
             currentSmoothSound = smooth

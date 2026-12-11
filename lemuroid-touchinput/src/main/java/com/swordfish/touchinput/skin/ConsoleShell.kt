@@ -754,6 +754,11 @@ fun placeShell(
     safe: Rect,
     dp: Float,
     customization: SkinCustomization = SkinCustomization(),
+    /**
+     * Set when the app itself reshaped two screens (a DS Screen size other than Original): they are kept clear
+     * of the buttons even if the player moved them, since the player placed them for another shape.
+     */
+    reshaped: Boolean = false,
 ): ShellPlacement {
     val layout = if (isLandscape) skin.landscape else skin.portrait
     val desiredWidth = minOf(width, MAX_PANEL_WIDTH * dp)
@@ -834,34 +839,50 @@ fun placeShell(
         defaultWindows.reduce { a, b ->
             Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
         }
+    // Two screens (the DS and 3DS) are checked against the buttons even at their plain place: a Screen size
+    // (Stretch to fill, 1:1) can grow a screen onto a button or off the phone's edge.
+    val twoScreens = shell && defaultWindows.size > 1
+
+    // The dark border drawn around each screen: a moved DS screen loses its panel and gets the full bezel.
+    val border = maxOf(frame, SCREEN_BEZEL_DP) * dp
     val (windows, picture) =
-        if (!customization.hasScreenChanges) {
+        if (!customization.hasScreenChanges && !twoScreens && !reshaped) {
             defaultWindows to defaultPicture
         } else {
             // The screens as the layout's own defaults left them (the DS and 3DS ones are tuned bigger or
-            // smaller, and moved): on a phone of another shape they can land on a button, so they shrink
-            // until they clear every control (never below 60%). Once the player changes a screen, it is theirs.
+            // smaller, and moved): on a phone of another shape they can land on a button, so they move a little
+            // and, only if moving is not enough, shrink until they clear every control (never below 60%).
+            // Once the player changes a screen, it is theirs.
             val d = layout.defaultCustomization
+            // The DS floating small screen (OVERLAY_SCREEN_INDEX) is not one of these screens.
+            val ownScales = customization.screenScales.filterKeys { it < SkinCustomization.OVERLAY_SCREEN_INDEX }
+            val ownOffsets = customization.screenOffsets.filterKeys { it < SkinCustomization.OVERLAY_SCREEN_INDEX }
             val adaptive =
-                shell && customization.screenScale == d.screenScale && customization.screenOffset == d.screenOffset &&
-                    customization.screenScales == d.screenScales && customization.screenOffsets == d.screenOffsets
-            val avoid: List<Pair<Rect, Float>> by lazy(LazyThreadSafetyMode.NONE) {
+                shell && (
+                    (reshaped && twoScreens) ||
+                        customization.screenScale == d.screenScale && customization.screenOffset == d.screenOffset &&
+                        ownScales == d.screenScales && ownOffsets == d.screenOffsets
+                )
+            val avoid: List<Triple<Rect, Float, Float>> by lazy(LazyThreadSafetyMode.NONE) {
                 if (!adaptive) {
                     emptyList()
                 } else {
-                    val bezelPx = frame * dp
+                    val bezelPx = border
                     val rects: List<Pair<Int, Rect>> =
                         if (isLandscape) {
-                            SkinGeometry(layout, true, width / dp - 8f, height / dp - 8f)
+                            // The controls are drawn inside the camera cutout's inset, 4 dp in from it.
+                            val x0 = safe.left / dp + 4f
+                            val y0 = safe.top / dp + 4f
+                            SkinGeometry(layout, true, safe.width / dp - 8f, safe.height / dp - 8f)
                                 .frameRects(customization, rewindAvailable = true)
                                 .map {
                                         (i, r) ->
                                     i to
                                         Rect(
-                                            (r.left + 4f) * dp,
-                                            (r.top + 4f) * dp,
-                                            (r.right + 4f) * dp,
-                                            (r.bottom + 4f) * dp,
+                                            (r.left + x0) * dp,
+                                            (r.top + y0) * dp,
+                                            (r.right + x0) * dp,
+                                            (r.bottom + y0) * dp,
                                         )
                                 }
                         } else {
@@ -882,10 +903,12 @@ fun placeShell(
                                         )
                                 }
                         }
+                    // Strict: the frame is drawn outside the window, so a screen touches a control when its frame
+                    // (plus a little air) does. Loose (when nothing strict fits): only pills count the frame.
                     rects.map { (i, r) ->
                         val c = layout.controls[i]
                         val pill = c is SkinControl.Menu || (c is SkinControl.Button && c.shape == ButtonShape.PILL)
-                        r to if (pill) bezelPx else 0f
+                        Triple(r, bezelPx + SCREEN_TO_CONTROL * dp, if (pill) bezelPx else 0f)
                     }
                 }
             }
@@ -915,44 +938,108 @@ fun placeShell(
                 return scaledWin.translate(dx, dy)
             }
 
-            fun clear(win: Rect): Boolean =
-                win.left >= -1f && win.top >= -1f && win.right <= width + 1f && win.bottom <= height + 1f &&
-                    avoid.none { (r, grow) ->
+            // The frame stays on the phone's screen too (a stretched DS screen ran its frame off the top and bottom).
+            val edge = if (adaptive) border else 0f
+
+            // Screens already placed: the next one keeps off them too (with the gap a hinge needs).
+            val placed = mutableListOf<Rect>()
+            val screenGap = 2f * border + SCREEN_TO_CONTROL * dp
+
+            fun clear(
+                win: Rect,
+                strict: Boolean = true,
+            ): Boolean {
+                val e = if (strict) edge else 0f
+                val gap = if (strict) screenGap else 0f
+                return win.left - e >= -1f && win.top - e >= -1f &&
+                    win.right + e <= width + 1f && win.bottom + e <= height + 1f &&
+                    avoid.none { (r, strictGrow, looseGrow) ->
+                        val grow = if (strict) strictGrow else looseGrow
                         val w = minOf(win.right + grow, r.right) - maxOf(win.left - grow, r.left)
                         val h = minOf(win.bottom + grow, r.bottom) - maxOf(win.top - grow, r.top)
                         w > 0.5f && h > 0.5f
+                    } &&
+                    placed.none { p ->
+                        val w = minOf(win.right + gap, p.right) - maxOf(win.left - gap, p.left)
+                        val h = minOf(win.bottom + gap, p.bottom) - maxOf(win.top - gap, p.top)
+                        w > 0.5f && h > 0.5f
                     }
+            }
 
-            val transformedWindows =
-                defaultWindows.mapIndexed { idx, defaultWin ->
-                    if (!customization.hasScreenChangesAt(idx)) return@mapIndexed defaultWin
-                    val s =
-                        customization.screenScaleOf(idx).coerceIn(
-                            SkinCustomization.MIN_SCREEN_SCALE,
-                            SkinCustomization.MAX_SCREEN_SCALE,
-                        )
-                    val first = windowAt(idx, defaultWin, s)
-                    if (!adaptive || clear(first)) return@mapIndexed first
-                    var k = s - 0.02f
-                    val floor = maxOf(SkinCustomization.MIN_SCREEN_SCALE, s * 0.6f)
-                    while (k > floor) {
-                        val tried = windowAt(idx, defaultWin, k)
-                        if (clear(tried)) return@mapIndexed tried
-                        k -= 0.02f
-                    }
-                    // Still on something: slide it a little (sideways first, then up or down), at its size or a bit smaller.
-                    val steps = (0..20).flatMap { n -> if (n == 0) listOf(0f) else listOf(n * 6f * dp, -n * 6f * dp) }
-                    for (size in listOf(s, s * 0.9f, s * 0.8f, floor)) {
-                        for (dy in listOf(0f, 12f * dp, -12f * dp, 24f * dp, -24f * dp, 36f * dp, -36f * dp)) {
-                            for (dx in steps) {
-                                val tried = windowAt(idx, defaultWin, size.coerceAtLeast(floor)).translate(dx, dy)
-                                if (clear(tried)) return@mapIndexed tried
-                            }
+            // Moves of up to 120 dp each way, so a screen keeps its size where it can.
+            val steps = (0..20).flatMap { n -> if (n == 0) listOf(0f) else listOf(n * 6f * dp, -n * 6f * dp) }
+            val frameOut = border
+
+            // The space between a screen's frame and the nearest control or other screen.
+            fun air(win: Rect): Float {
+                fun gapTo(r: Rect): Float {
+                    val gx = maxOf(r.left - (win.right + frameOut), (win.left - frameOut) - r.right, 0f)
+                    val gy = maxOf(r.top - (win.bottom + frameOut), (win.top - frameOut) - r.bottom, 0f)
+                    return kotlin.math.sqrt(gx * gx + gy * gy)
+                }
+                val toControls = avoid.minOfOrNull { gapTo(it.first) } ?: Float.MAX_VALUE
+                val toScreens = placed.minOfOrNull { gapTo(it) - frameOut } ?: Float.MAX_VALUE
+                return minOf(toControls, toScreens)
+            }
+            val wantedAir = SCREEN_AIR * dp
+
+            /** Of the places clear at this size, the one with the most air (up to [wantedAir]), then the nearest. */
+            fun bestAt(
+                idx: Int,
+                defaultWin: Rect,
+                k: Float,
+                strict: Boolean,
+            ): Rect? {
+                val base = windowAt(idx, defaultWin, k)
+                var best: Rect? = null
+                var bestAir = -1f
+                var bestMove = Float.MAX_VALUE
+                for (dy in steps) {
+                    for (dx in steps) {
+                        val tried = base.translate(dx, dy)
+                        if (!clear(tried, strict)) continue
+                        val a = minOf(air(tried), wantedAir)
+                        val move = dx * dx + dy * dy
+                        if (a > bestAir + 0.5f || (a > bestAir - 0.5f && move < bestMove)) {
+                            best = tried
+                            bestAir = a
+                            bestMove = move
                         }
                     }
-                    // Nothing tuned fits this phone: the layout's own plain place for the screen.
-                    if (clear(defaultWin)) defaultWin else windowAt(idx, defaultWin, floor)
                 }
+                return best
+            }
+
+            fun place(
+                idx: Int,
+                defaultWin: Rect,
+            ): Rect {
+                if (!customization.hasScreenChangesAt(idx) && !(twoScreens && adaptive)) return defaultWin
+                val s =
+                    customization.screenScaleOf(idx).coerceIn(
+                        SkinCustomization.MIN_SCREEN_SCALE,
+                        SkinCustomization.MAX_SCREEN_SCALE,
+                    )
+                val first = windowAt(idx, defaultWin, s)
+                if (!adaptive || clear(first)) return first
+                val floor = maxOf(SkinCustomization.MIN_SCREEN_SCALE, s * 0.6f)
+                // With air around the frame first; on a crowded phone, at least off the buttons themselves.
+                for (strict in listOf(true, false)) {
+                    var k = s
+                    while (k > floor) {
+                        bestAt(idx, defaultWin, k, strict)?.let { return it }
+                        k -= 0.02f
+                    }
+                }
+                // Nothing tuned fits this phone: the layout's own plain place for the screen.
+                return if (clear(defaultWin, false)) defaultWin else windowAt(idx, defaultWin, floor)
+            }
+
+            // The small screen first: it has the fewest places to go, and the big one can give way around it.
+            val order = defaultWindows.indices.sortedBy { defaultWindows[it].width * defaultWindows[it].height }
+            val placedAt = arrayOfNulls<Rect>(defaultWindows.size)
+            for (idx in order) placedAt[idx] = place(idx, defaultWindows[idx]).also { placed += it }
+            val transformedWindows = placedAt.map { it!! }
             val transformedPicture =
                 transformedWindows.reduce { a, b ->
                     Rect(
@@ -1016,6 +1103,12 @@ private const val SCREEN_TOP_IN_BODY = 22f
 
 /** Sideways, the space between a screen's bezel and the wings of controls, in dp. */
 private const val SCREEN_TO_WING = 4f
+
+/** The least space between a screen's frame and a control, in dp, when a DS or 3DS screen is moved clear of it. */
+private const val SCREEN_TO_CONTROL = 3f
+
+/** The space, in dp, a moved screen looks for between its frame and the controls around it. */
+private const val SCREEN_AIR = 16f
 
 /**
  * A picture of [skin] as it looks in a game, held upright or sideways: the shell, a placeholder in

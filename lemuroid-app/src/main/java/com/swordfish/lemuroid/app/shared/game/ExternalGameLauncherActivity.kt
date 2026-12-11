@@ -19,6 +19,7 @@ import com.swordfish.lemuroid.common.coroutines.safeLaunch
 import com.swordfish.lemuroid.common.longAnimationDuration
 import com.swordfish.lemuroid.lib.core.CoresSelection
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
+import com.swordfish.lemuroid.lib.library.db.entity.Game
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -27,10 +28,13 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
- * This activity is used as an entry point when launching games from external shortcuts. This activity
+ * This activity is used as an entry point when launching games from outside the library: home screen
+ * shortcuts (arcadune://.../play-game/id/N) and ROM files opened from other apps, such as frontends
+ * like Daijisho, ES-DE or ZNeko (ACTION_VIEW with a content:// or file:// address). This activity
  * still runs in the main process so it can peek into background job status and wait for them to
  * complete.
  */
@@ -55,8 +59,8 @@ class ExternalGameLauncherActivity : ImmersiveActivity() {
 
         setContentView(R.layout.activity_loading)
         if (savedInstanceState == null) {
-            val gameId = intent?.data?.lastPathSegment?.toIntOrNull()
-            if (gameId == null) {
+            val data = intent?.data
+            if (data == null) {
                 displayErrorMessage()
                 return
             }
@@ -64,8 +68,25 @@ class ExternalGameLauncherActivity : ImmersiveActivity() {
             lifecycleScope.launch {
                 loadingState.value = true
                 try {
-                    loadGame(gameId)
+                    // Wait for a running scan first, so a folder that was just added is already known.
+                    waitPendingOperations()
+                    val game =
+                        if (data.scheme == SCHEME_ARCADUNE) {
+                            val gameId =
+                                data.lastPathSegment?.toIntOrNull()
+                                    ?: throw IllegalArgumentException("Bad game link: $data")
+                            retrogradeDatabase.gameDao().selectById(gameId)
+                                ?: throw IllegalArgumentException("Game not found: $gameId")
+                        } else {
+                            ExternalRomMatcher.findGame(applicationContext, retrogradeDatabase, data)
+                        }
+                    if (game == null) {
+                        displayErrorDialog(R.string.external_launch_not_in_library, R.string.ok) { finish() }
+                    } else {
+                        loadGame(game)
+                    }
                 } catch (e: Throwable) {
+                    Timber.e(e, "External launch failed for $data")
                     displayErrorMessage()
                 }
                 loadingState.value = false
@@ -85,13 +106,7 @@ class ExternalGameLauncherActivity : ImmersiveActivity() {
             }
     }
 
-    private suspend fun loadGame(gameId: Int) {
-        waitPendingOperations()
-
-        val game =
-            retrogradeDatabase.gameDao().selectById(gameId)
-                ?: throw IllegalArgumentException("Game not found: $gameId")
-
+    private suspend fun loadGame(game: Game) {
         delay(animationDuration().toLong())
 
         val gameLaunchSuccessful =
@@ -100,6 +115,9 @@ class ExternalGameLauncherActivity : ImmersiveActivity() {
                 game,
                 true,
                 TVHelper.isTV(applicationContext),
+                // A game is already running (left with Home, say): close this screen so the user
+                // lands back on that game with the toast, instead of a black screen.
+                onNotStarted = { finish() },
             )
 
         if (!gameLaunchSuccessful) {
@@ -141,5 +159,9 @@ class ExternalGameLauncherActivity : ImmersiveActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        private const val SCHEME_ARCADUNE = "arcadune"
     }
 }

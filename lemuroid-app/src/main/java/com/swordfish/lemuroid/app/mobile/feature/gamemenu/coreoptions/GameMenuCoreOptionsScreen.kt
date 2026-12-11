@@ -58,7 +58,10 @@ import androidx.compose.material.icons.filled.LooksTwo
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Mouse
+import androidx.compose.material.icons.filled.NorthEast
+import androidx.compose.material.icons.filled.NorthWest
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PictureInPicture
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.RadioButtonChecked
@@ -68,6 +71,8 @@ import androidx.compose.material.icons.filled.ScreenLockPortrait
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SettingsInputComponent
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SouthEast
+import androidx.compose.material.icons.filled.SouthWest
 import androidx.compose.material.icons.filled.SpaceBar
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SportsEsports
@@ -85,6 +90,7 @@ import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VideogameAsset
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material.icons.filled.ViewColumn
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -130,6 +136,7 @@ import com.swordfish.lemuroid.lib.core.CoreVariablesManager
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
+import com.swordfish.touchinput.skin.SmallScreenCorner
 import java.util.Locale
 
 internal sealed interface GameSettingSelection {
@@ -138,6 +145,8 @@ internal sealed interface GameSettingSelection {
     data object DisplayFilter : GameSettingSelection
 
     data object ScreenSizeChoice : GameSettingSelection
+
+    data object SmallScreenChoice : GameSettingSelection
 
     data object SmoothSoundChoice : GameSettingSelection
 
@@ -154,6 +163,7 @@ internal sealed interface GameSettingSelection {
                         Scope -> "scope"
                         DisplayFilter -> "filter"
                         ScreenSizeChoice -> "size"
+                        SmallScreenChoice -> "small"
                         SmoothSoundChoice -> "smooth"
                         is CoreOption -> "core:${selection.index}"
                         is Controller -> "ctrl:${selection.port}"
@@ -164,6 +174,7 @@ internal sealed interface GameSettingSelection {
                         raw == "scope" -> Scope
                         raw == "filter" -> DisplayFilter
                         raw == "size" -> ScreenSizeChoice
+                        raw == "small" -> SmallScreenChoice
                         raw == "smooth" -> SmoothSoundChoice
                         raw.startsWith("core:") -> raw.removePrefix("core:").toIntOrNull()?.let(::CoreOption)
                         raw.startsWith("ctrl:") -> raw.removePrefix("ctrl:").toIntOrNull()?.let(::Controller)
@@ -300,6 +311,10 @@ internal fun GameMenuCoreOptionsScreen(
                                     },
                                 ) { onOpenSetting(GameSettingSelection.ScreenSizeChoice) }
                             }
+                            // The DS sideways on Stretch to fill: where its small screen floats (all DS games).
+                            if (game.systemId == "nds") {
+                                SmallScreenTile { onOpenSetting(GameSettingSelection.SmallScreenChoice) }
+                            }
                             // Game Boy and Game Boy Color: Arcadune's own sound smoothing (see AudioSmoothing). It is
                             // set for the whole console, not per game.
                             if (AudioSmoothing.hasSwitch(game.systemId)) {
@@ -421,6 +436,20 @@ private fun SettingChoicePage(
                 title = stringResource(R.string.settings_title_screen_size),
                 choices = choices,
                 icons = icons,
+                selected = state.value,
+            ) { index ->
+                state.value = index
+                onSettingApplied()
+            }
+        }
+
+        GameSettingSelection.SmallScreenChoice -> {
+            val values = remember { SmallScreenCorner.entries.map { it.key } }
+            val state = indexPreferenceState(SmallScreenCorner.PREFERENCE_KEY, SmallScreenCorner.DEFAULT.key, values)
+            GameMenuChoiceScreen(
+                title = stringResource(R.string.settings_title_small_screen),
+                choices = SmallScreenCorner.entries.map { stringResource(smallScreenName(it)) },
+                icons = SmallScreenCorner.entries.map(::smallScreenIcon),
                 selected = state.value,
             ) { index ->
                 state.value = index
@@ -1049,6 +1078,39 @@ private fun screenSizeChoiceIcon(rawValue: String): ImageVector =
         "stretch" -> Icons.Filled.Fullscreen
         else -> Icons.Filled.AspectRatio
     }
+
+private fun smallScreenName(corner: SmallScreenCorner): Int =
+    when (corner) {
+        SmallScreenCorner.AUTO -> R.string.small_screen_names_auto
+        SmallScreenCorner.BOTTOM_RIGHT -> R.string.small_screen_names_bottom_right
+        SmallScreenCorner.TOP_RIGHT -> R.string.small_screen_names_top_right
+        SmallScreenCorner.BOTTOM_LEFT -> R.string.small_screen_names_bottom_left
+        SmallScreenCorner.TOP_LEFT -> R.string.small_screen_names_top_left
+        SmallScreenCorner.HIDDEN -> R.string.small_screen_names_hidden
+    }
+
+private fun smallScreenIcon(corner: SmallScreenCorner): ImageVector =
+    when (corner) {
+        SmallScreenCorner.AUTO -> Icons.Filled.PictureInPicture
+        SmallScreenCorner.BOTTOM_RIGHT -> Icons.Filled.SouthEast
+        SmallScreenCorner.TOP_RIGHT -> Icons.Filled.NorthEast
+        SmallScreenCorner.BOTTOM_LEFT -> Icons.Filled.SouthWest
+        SmallScreenCorner.TOP_LEFT -> Icons.Filled.NorthWest
+        SmallScreenCorner.HIDDEN -> Icons.Filled.VisibilityOff
+    }
+
+/** Where the DS small screen floats sideways on Stretch to fill. */
+@Composable
+private fun SmallScreenTile(onClick: () -> Unit) {
+    val values = remember { SmallScreenCorner.entries.map { it.key } }
+    ListSettingTile(
+        title = stringResource(R.string.settings_title_small_screen),
+        items = SmallScreenCorner.entries.map { stringResource(smallScreenName(it)) },
+        state = indexPreferenceState(SmallScreenCorner.PREFERENCE_KEY, SmallScreenCorner.DEFAULT.key, values),
+        icon = Icons.Filled.PictureInPicture,
+        onClick = onClick,
+    )
+}
 
 @Composable
 private fun ScreenSizeTile(

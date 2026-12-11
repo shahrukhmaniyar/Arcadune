@@ -121,8 +121,22 @@ double Audio::computeMaximumLatency() const {
 
 void Audio::start() {
     startRequested = true;
-    if (stream != nullptr)
-        stream->requestStart();
+    if (stream == nullptr)
+        return;
+
+    // Android can cut the stream off while the game is paused (the sound route changed: headphones or Bluetooth
+    // connected, or a screen recorder started). Oboe only reports that for a running stream, so a paused one stayed
+    // dead and every start after it failed: the game was silent until it was opened again. Open a new one instead.
+    // Seen on a Galaxy A50s: start returned ErrorDisconnected once, ErrorIllegalArgument (the service had stopped
+    // the stream) another time, so any failed start gets a new stream.
+    oboe::Result result = stream->requestStart();
+    if (result != oboe::Result::OK || stream->getState() == oboe::StreamState::Disconnected) {
+        LOGI("Sound stream could not start (%s), opening a new one", oboe::convertToText(result));
+        stream->close();
+        if (initializeStream() && stream != nullptr) {
+            stream->requestStart();
+        }
+    }
 }
 
 void Audio::stop() {

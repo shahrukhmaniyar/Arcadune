@@ -66,6 +66,35 @@
                     android:pathPattern="/play-game/id/.*"
                     android:scheme="arcadune" />
             </intent-filter>
+            <!-- ROM files opened from other apps (frontends such as Daijisho, ES-DE, ZNeko). Only ROM-like
+                 types are listed, so Arcadune is not offered for photos, music or documents. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/x-7z-compressed" />
+                <data android:mimeType="application/x-iso9660-image" />
+                <data android:mimeType="application/x-cd-image" />
+                <data android:mimeType="application/x-gameboy-rom" />
+                <data android:mimeType="application/x-gameboy-color-rom" />
+                <data android:mimeType="application/x-gba-rom" />
+                <data android:mimeType="application/x-nes-rom" />
+                <data android:mimeType="application/x-snes-rom" />
+                <data android:mimeType="application/x-n64-rom" />
+                <data android:mimeType="application/x-nintendo-ds-rom" />
+                <data android:mimeType="application/x-genesis-rom" />
+            </intent-filter>
+            <!-- The same, for apps that send the file without saying what type it is. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+            </intent-filter>
         </activity>
 
         <activity
@@ -87,6 +116,11 @@
         <activity
             android:name="com.swordfish.lemuroid.app.mobile.feature.coversearch.CoverSearchActivity"
             android:theme="@style/LemuroidMaterialTheme" />
+
+        <activity
+            android:name="com.swordfish.lemuroid.app.mobile.feature.cheats.CheatsActivity"
+            android:theme="@style/LemuroidMaterialTheme"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name="com.swordfish.lemuroid.app.mobile.feature.gamemenu.GameMenuActivity"

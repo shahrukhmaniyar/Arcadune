@@ -3,6 +3,7 @@ package com.swordfish.lemuroid.app.mobile.feature.game
 import android.graphics.RectF
 import android.view.View
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,7 +50,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layoutId
@@ -84,6 +87,7 @@ import com.swordfish.touchinput.skin.ArcaduneSkin
 import com.swordfish.touchinput.skin.ArcaduneSkinView
 import com.swordfish.touchinput.skin.ArcaduneSkins
 import com.swordfish.touchinput.skin.ConsoleShell
+import com.swordfish.touchinput.skin.OverlayEditorState
 import com.swordfish.touchinput.skin.ScreenSpecs
 import com.swordfish.touchinput.skin.ShellPlacement
 import com.swordfish.touchinput.skin.SkinArt
@@ -93,9 +97,12 @@ import com.swordfish.touchinput.skin.SkinCustomization
 import com.swordfish.touchinput.skin.SkinInput
 import com.swordfish.touchinput.skin.SkinPalettes
 import com.swordfish.touchinput.skin.SkinVariant
+import com.swordfish.touchinput.skin.SmallScreenCorner
 import com.swordfish.touchinput.skin.hasTwoScreens
+import com.swordfish.touchinput.skin.placeDsOverlayScreens
 import com.swordfish.touchinput.skin.placeShell
 import com.swordfish.touchinput.skin.trackFingers
+import com.swordfish.touchinput.skin.withoutOverlayScreen
 import gg.padkit.PadKit
 import gg.padkit.PadKitScope
 import gg.padkit.config.HapticFeedbackType
@@ -336,6 +343,22 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             val blurVisible = viewModel.retroGameView.blurFillEnabled
             val glassBody = blurVisible && skinVariant.value == SkinVariant.MINIMAL
             val pictureRatio = viewModel.retroGameView.pictureRatio.collectAsState().value
+            val smallScreenCornerSetting = viewModel.retroGameView.smallScreenCorner.collectAsState().value
+            val smallScreenCorner = smallScreenCornerSetting ?: SmallScreenCorner.DEFAULT
+            // Picking a corner in the menu puts the small screen there again, dropping where it was dragged to.
+            var seenCorner by remember { mutableStateOf<SmallScreenCorner?>(null) }
+            LaunchedEffect(smallScreenCornerSetting) {
+                if (smallScreenCornerSetting == null) return@LaunchedEffect
+                val before = seenCorner
+                seenCorner = smallScreenCornerSetting
+                if (before != null && before != smallScreenCornerSetting && isLandscape) {
+                    val cleared = skinCustomization.value.withoutOverlayScreen()
+                    if (cleared != skinCustomization.value) {
+                        skinCustomization.value = cleared
+                        skinStore.save(skinKey, cleared)
+                    }
+                }
+            }
 
             SideEffect {
                 val gameView = viewModel.retroGameView.retroGameView
@@ -391,6 +414,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                     art = skinArt,
                     glassBody = glassBody,
                     pictureRatio = pictureRatio,
+                    smallScreenCorner = smallScreenCorner,
                 )
             } else {
                 ConstraintLayout(
@@ -459,6 +483,9 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
         }
 
         val availableControllers = remember(viewModel) { viewModel.getAvailableTouchControllerConfigs() }
+        val editorRatio = viewModel.retroGameView.pictureRatio.collectAsState().value
+        val editorOverlay =
+            controllerId != null && isDsOverlay(isLandscape, editorRatio, controllerId, screenValues.value)
         if (skin != null && editingControls.value) {
             SkinEditorOverlay(
                 isLandscape = isLandscape,
@@ -468,7 +495,15 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 fastForwardDotsTotal = fastForwardDotsTotal,
                 fastForwardDotsActive = fastForwardDotsActive,
                 // Kept in memory while dragging (saving on every move made dragging stutter), saved on Done.
-                customizationState = skinCustomization,
+                // On the DS full-screen layout the editor's second screen is the floating one, kept on its own.
+                customizationState =
+                    if (editorOverlay) {
+                        remember(
+                            skinCustomization,
+                        ) { OverlayEditorState(skinCustomization) }
+                    } else {
+                        skinCustomization
+                    },
                 panel = skinPanel.value,
                 screenWindows = skinWindows.value,
                 defaultScreenWindows = skinDefaultWindows.value,
@@ -549,6 +584,7 @@ private fun PadKitScope.SkinnedGameLayout(
     art: SkinArt?,
     glassBody: Boolean,
     pictureRatio: Float = -1f,
+    smallScreenCorner: SmallScreenCorner = SmallScreenCorner.DEFAULT,
 ) {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -556,8 +592,10 @@ private fun PadKitScope.SkinnedGameLayout(
     val layout = if (isLandscape) skin.landscape else skin.portrait
     // Sideways, Stretch to fill means the whole screen: the shell's side wings are left out and the controls sit
     // over the game, as with skins without a sideways shell (it used to fill only the window between the wings).
-    // Not on the DS: its small touch screen would end up under the buttons, so it fills the window between them.
-    val stretchSideways = isLandscape && pictureRatio == 0f && !controllerId.hasTwoScreens()
+    // The DS does it too (its usual big + small screens): the main screen fills the screen under the buttons and
+    // the small one floats in a corner, clear of the buttons (see placeDsOverlayScreens).
+    val dsOverlay = isDsOverlay(isLandscape, pictureRatio, controllerId, screenValues)
+    val stretchSideways = isLandscape && pictureRatio == 0f && (!controllerId.hasTwoScreens() || dsOverlay)
     val shell = controlsVisible && (!isLandscape || (layout.screenArea != null && !stretchSideways))
     var origin by remember { mutableStateOf(Offset.Zero) }
 
@@ -574,6 +612,8 @@ private fun PadKitScope.SkinnedGameLayout(
         // Upright, `top` already clears punch-hole/notch cameras, so keep horizontal bounds full-width
         // and symmetric over the centered controller panel even on corner-cutout phones.
         val safeRect = if (isLandscape) Rect(left, top, right, height) else Rect(0f, top, width, height)
+        // Stretch to fill sideways goes edge to edge, behind the camera too; the controls stay clear of it.
+        val fullRect = Rect(0f, 0f, width, height)
 
         val effectiveCustomization = if (controlsVisible) customization else SkinCustomization()
         // The Screen size setting shapes the skin's screen window too (one-screen consoles only).
@@ -586,21 +626,92 @@ private fun PadKitScope.SkinnedGameLayout(
                 spec = if (shell) spec else null,
                 width = width,
                 height = height,
-                safe = safeRect,
+                safe = if (stretchSideways) fullRect else safeRect,
                 dp = px(1.dp),
                 customization = effectiveCustomization,
+                // Sideways, a DS Screen size other than Original reshapes both screens: keep them off the buttons.
+                reshaped = isLandscape && controllerId.hasTwoScreens() && pictureRatio >= 0f,
             )
-        val windows = placement.windows
+        val dp1 = px(1.dp)
+        // With a controller the small screen still floats (bottom right by default), with no controls to avoid;
+        // a place the player gave it in the editor is kept either way.
+        val overlayWindows =
+            if (dsOverlay) {
+                remember(
+                    layout,
+                    customization,
+                    safeRect,
+                    fullRect,
+                    dp1,
+                    smallScreenCorner,
+                    rewindAvailable,
+                    controlsVisible,
+                ) {
+                    placeDsOverlayScreens(
+                        layout,
+                        customization,
+                        safeRect,
+                        dp1,
+                        smallScreenCorner,
+                        rewindAvailable,
+                        fullRect,
+                        controlsVisible,
+                    )
+                }
+            } else {
+                null
+            }
+        val overlayDefaults =
+            if (dsOverlay) {
+                remember(
+                    layout,
+                    customization,
+                    safeRect,
+                    fullRect,
+                    dp1,
+                    smallScreenCorner,
+                    rewindAvailable,
+                    controlsVisible,
+                ) {
+                    placeDsOverlayScreens(
+                        layout,
+                        customization.withoutOverlayScreen(),
+                        safeRect,
+                        dp1,
+                        smallScreenCorner,
+                        rewindAvailable,
+                        fullRect,
+                        controlsVisible,
+                    )
+                }
+            } else {
+                null
+            }
+        val windows = overlayWindows ?: placement.windows
         val picture = placement.picture
         val panel = placement.panel
-        val editorWindows = if (controlsVisible) placement.gameWindows(shell, spec) else windows
+        // In the editor only the floating small screen moves (the main one always fills the screen).
+        val editorWindows =
+            when {
+                overlayWindows != null -> listOf(Rect.Zero, overlayWindows[1])
+                controlsVisible -> placement.gameWindows(shell, spec)
+                else -> windows
+            }
         val defaultEditorWindows =
-            if (controlsVisible) placement.defaultGameWindows(shell, spec) else placement.defaultWindows
+            when {
+                overlayDefaults != null -> listOf(Rect.Zero, overlayDefaults[1])
+                controlsVisible -> placement.defaultGameWindows(shell, spec)
+                else -> placement.defaultWindows
+            }
 
         // With a gamepad (no controls, no shell) the DS sideways is still shown big screen plus small
         // screen, like the 3DS: the windows are cut out of the core's picture and fitted in the screen.
         val cutWindows =
-            if (!shell && spec?.cutsWithoutShell == true) placement.gameWindows(false, spec) else windows
+            when {
+                overlayWindows != null -> overlayWindows
+                !shell && spec?.cutsWithoutShell == true -> placement.gameWindows(false, spec)
+                else -> windows
+            }
         val regions =
             if ((shell || spec?.cutsWithoutShell == true) &&
                 spec != null &&
@@ -672,6 +783,19 @@ private fun PadKitScope.SkinnedGameLayout(
                 cutoutScreens = true,
                 bodyAlpha = if (glassBody) GLASS_BODY_ALPHA else 1f,
             )
+        }
+
+        val smallWindow = overlayWindows?.getOrNull(1)?.takeIf { it.width > 0f && it.height > 0f }
+        if (smallWindow != null) {
+            Canvas(Modifier.fillMaxSize()) {
+                val line = 2.dp.toPx()
+                drawRect(
+                    color = Color.Black.copy(alpha = 0.55f),
+                    topLeft = Offset(smallWindow.left - line / 2f, smallWindow.top - line / 2f),
+                    size = Size(smallWindow.width + line, smallWindow.height + line),
+                    style = Stroke(line),
+                )
+            }
         }
 
         if (controlsVisible && !editingControls && isLandscape) {
@@ -901,3 +1025,13 @@ private fun MenuEditTouchControlRow(
 
 /** How solid a Minimal skin's body is while Immersive mode shows the blur behind it. */
 private const val GLASS_BODY_ALPHA = 0.55f
+
+/** The DS sideways on Stretch to fill: the main screen fills the screen and the small one floats over it. */
+private fun isDsOverlay(
+    isLandscape: Boolean,
+    pictureRatio: Float,
+    controllerId: TouchControllerID,
+    screenValues: Map<String, String>,
+): Boolean =
+    isLandscape && pictureRatio == 0f && controllerId == TouchControllerID.MELONDS &&
+        ScreenSpecs.forController(controllerId, screenValues, true)?.cutsWithoutShell == true

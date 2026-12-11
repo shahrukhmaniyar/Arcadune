@@ -34,6 +34,7 @@ class GameLauncher(
         loadSave: Boolean,
         leanback: Boolean,
         explicitQuickResume: Boolean = false,
+        onNotStarted: (() -> Unit)? = null,
     ): Boolean {
         if (!tryStartLaunch(SystemClock.elapsedRealtime())) {
             Timber.i("Ignoring launch of ${game.id}: another game is still starting")
@@ -48,6 +49,7 @@ class GameLauncher(
                     onLaunchEnded()
                     withContext(Dispatchers.Main) {
                         activity.displayToast(R.string.game_process_another_game_running)
+                        onNotStarted?.invoke()
                     }
                     return@launch
                 }
@@ -72,6 +74,7 @@ class GameLauncher(
             } catch (e: Exception) {
                 Timber.e(e, "Could not start ${game.id}")
                 onLaunchEnded()
+                withContext(Dispatchers.Main) { onNotStarted?.invoke() }
             }
         }
 

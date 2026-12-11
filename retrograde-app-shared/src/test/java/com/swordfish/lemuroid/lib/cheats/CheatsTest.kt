@@ -58,6 +58,12 @@ class ChtParserTest {
         val cheats = ChtParser.parse("cheat0_desc = \"X\"\ncheat0_code = \"82003210 0063+82003212 0001\"")
         assertEquals("82003210 0063+82003212 0001", cheats.single().code)
     }
+
+    @Test
+    fun webEscapesInNamesAreDecoded() {
+        val cheats = ChtParser.parse("cheat0_desc = \"Faster Mario &amp; Luigi\"\ncheat0_code = \"PENGSAAA\"")
+        assertEquals("Faster Mario & Luigi", cheats.single().description)
+    }
 }
 
 class LibretroTitleMatcherTest {

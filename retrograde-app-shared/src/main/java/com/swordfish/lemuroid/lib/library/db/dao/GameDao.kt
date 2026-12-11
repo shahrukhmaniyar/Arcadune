@@ -107,6 +107,9 @@ interface GameDao {
     @Query("SELECT * FROM games WHERE fileName LIKE :prefix ESCAPE '\\'")
     suspend fun selectByFileNamePrefix(prefix: String): List<Game>
 
+    @Query("SELECT * FROM games WHERE fileName = :fileName COLLATE NOCASE")
+    suspend fun selectByFileName(fileName: String): List<Game>
+
     @Query("SELECT COUNT(*) FROM games WHERE isFavorite = 1")
     fun countFavorites(): Flow<Int>
 

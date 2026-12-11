@@ -1565,6 +1565,7 @@ private fun BoxScope.ScreenSelectionOverlay(
         val innerStroke = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
         val unselectedStroke = Stroke(width = 1.3.dp.toPx(), pathEffect = dash)
         screenWindows.forEachIndexed { idx, win ->
+            if (win.width < 1f || win.height < 1f) return@forEachIndexed
             val raw = win.inflate(pad)
             val left = raw.left.coerceIn(edgeInset, (size.width - edgeInset).coerceAtLeast(edgeInset))
             val top = raw.top.coerceIn(edgeInset, (size.height - edgeInset).coerceAtLeast(edgeInset))
@@ -1602,6 +1603,7 @@ private fun BoxScope.ScreenSelectionOverlay(
     if (screenWindows.size > 1) {
         val tagMarginPx = with(density) { 6.dp.toPx() }
         screenWindows.forEachIndexed { idx, win ->
+            if (win.width < 1f || win.height < 1f) return@forEachIndexed
             val selected = idx == selectedScreenIndex
             Box(
                 modifier =

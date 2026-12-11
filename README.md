@@ -30,6 +30,16 @@ Arcadune is an open-source multi-system retro game emulator for Android built on
 
 Both editions share the same package ID (`io.github.shahrukhmaniyar.arcadune`), so you can install either one on top of the other without losing your library, saves, or settings. All releases are available on the [Releases page](https://github.com/shahrukhmaniyar/Arcadune/releases). Arcadune requires Android 6.0 or newer and includes built-in update checks under **Settings > Updates**.
 
+## What's New in 1.1.9
+
+- **Open games from other frontends:** ZNeko, ES-DE, Pegasus and Daijisho can start games in Arcadune (the game also has to be in your Arcadune library).
+- **Cheats from the library:** long-press a game and tap **Cheats** to set them up before you play.
+- **Full-screen DS:** the DS has its own Screen size, and sideways Stretch to fill puts the main screen full screen with the second screen floating in a corner. Pick the corner or hide it with **Small screen**, or drag it anywhere in Edit Controls.
+- **Stretch to fill goes edge to edge** sideways, behind the camera notch too, on every console.
+- **Sound comes back after pausing** when headphones, Bluetooth or a screen recorder changed the sound output meanwhile.
+
+The full list is in the [1.1.9 release notes](docs/RELEASE_NOTES_1.1.9.md).
+
 ## What's New in 1.1.8
 
 - **Light guns:** NES Zapper, SNES Super Scope and Master System Light Phaser. Tap the picture to aim and shoot. Known gun games like Duck Hunt start on the gun by themselves, and the choice is kept per game.
@@ -120,7 +130,7 @@ The full list is in the [1.1.0 release notes](docs/RELEASE_NOTES_1.1.0.md).
 - **A Controller Made for Every Console:** Each system features its own sculpted controller skin in console-accurate colors (PlayStation & DualShock, N64, DS, 3DS, SNES, NES, Game Boy, GBA, Sega Genesis 3/6-button, Saturn & 3D Pad, Dreamcast, 3DO, PSP, C64, MSX, and more), plus a clean Minimal skin option.
 - **3-Layer Studio Layout Editor:** Independently move and resize buttons, adjust individual game screens (including independent Top & Bottom screens on DS and 3DS), and drag the Portrait console background (`BG`) height with a live 3-layer stack (`BG` bottom -> `Screen` middle -> `Buttons` top) via **Game Menu > Edit Controls** or **Settings > Controllers**.
 - **Glassmorphic In-Game Menu & Per-Game Settings:** Configure shaders (`Auto`, `Sharp`, `Smooth`, `CRT`, `LCD`), fast-forward speed (`2x`–`8x` with progressive speed LED pips), an always-on `EXIT` button plus optional `FAST`, Quick Save and Quick Load buttons, tilt sensor mappings, audio mute, and core variables globally for a console or **only for a single game**.
-- **Built-in Cheats:** Search and apply cheats from the online Libretro cheat database matched by game title, or add custom cheat codes directly from the pause menu.
+- **Built-in Cheats:** Search and apply cheats from the online Libretro cheat database matched by game title, or add custom cheat codes, from the pause menu or before you play: long-press a game in the library and tap **Cheats**. Cheats switched on there are active from the moment the game starts, and the box shows how many are on. The Cheats option only appears on consoles whose emulator supports cheats (not on 3DO, Neo Geo Pocket, Atari 2600/5200/7800/8-bit, Lynx, ColecoVision, Apple II and arcade).
 - **Smart Library & Cover Manager:** Swipe smoothly across Favorites, Recently Played, and console pages with low memory usage and instant prefix search. Automatically fetches regional box art from the `libretro-thumbnails` mirror, lets you search Google Images with an editable query on long-press, re-fetches covers when you rename a game, and includes a batch **Cover Manager** for missing artwork.
 - **30-Second Rewind:** Hold the **Rewind** button to step backward up to 30 seconds in real time on supported classic consoles.
 
@@ -164,6 +174,21 @@ The full list is in the [1.1.0 release notes](docs/RELEASE_NOTES_1.1.0.md).
 | **MS-DOS** | `DOSBox-Pure` | — |
 
 *(Note: GB/GBC, Neo Geo Pocket/Color, and WonderSwan/Color each appear as dedicated console entries in the library, totaling 36 distinct `SystemID` targets.)*
+
+## Using a frontend (ZNeko, ES-DE, Pegasus, Daijisho)
+
+Arcadune opens games sent by other launchers. Add your ROM folder in Arcadune once (Settings → Directory) and let the scan finish: Arcadune plays its own library copy, so saves, save states and RetroAchievements stay the same.
+
+- **ZNeko** (custom emulator): `-a android.intent.action.VIEW -d {file.uri} -t application/octet-stream -p io.github.shahrukhmaniyar.arcadune`
+- **Daijisho** (new player, one argument per line, then set it as the platform's Default player under the pencil icon → Player settings):
+  ```
+  -n io.github.shahrukhmaniyar.arcadune/com.swordfish.lemuroid.app.shared.game.ExternalGameLauncherActivity
+  -a android.intent.action.VIEW
+  -d {file.uri}
+  -t application/octet-stream
+  ```
+- **ES-DE** (custom `es_find_rules.xml` and `es_systems.xml` in ES-DE/custom_systems): an emulator `ARCADUNE` with the rule entry `io.github.shahrukhmaniyar.arcadune/com.swordfish.lemuroid.app.shared.game.ExternalGameLauncherActivity`, and the command `%EMULATOR_ARCADUNE% %ACTION%=android.intent.action.VIEW %DATA%=%ROMPROVIDER%`.
+- **Pegasus** (metadata file): `launch: am start -n io.github.shahrukhmaniyar.arcadune/com.swordfish.lemuroid.app.shared.game.ExternalGameLauncherActivity -a android.intent.action.VIEW -d {file.uri}`
 
 ## Build from Source
 

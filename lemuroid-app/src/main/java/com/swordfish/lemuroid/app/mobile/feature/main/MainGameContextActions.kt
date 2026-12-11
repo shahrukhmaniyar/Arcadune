@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,13 +76,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.cheats.CheatsActivity
 import com.swordfish.lemuroid.app.mobile.feature.coversearch.CoverSearchActivity
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ArcaduneColors
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ArcaduneMotion
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidSmallGameImage
 import com.swordfish.lemuroid.app.shared.game.PlayTimeTracker
+import com.swordfish.lemuroid.lib.cheats.CheatPolicy
+import com.swordfish.lemuroid.lib.cheats.CheatsStore
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.db.entity.Game
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -185,6 +193,28 @@ private fun ContextActionContent(
             }
         }
 
+    val cheatsSupported = !CheatPolicy.systemIgnoresCheats(selectedGame.systemId)
+    // Counted again each time the Cheats page closes, so the box shows what is on now.
+    var cheatsRefresh by remember { mutableIntStateOf(0) }
+    val cheatsLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.StartActivityForResult(),
+        ) { cheatsRefresh++ }
+    var cheatsOn by remember { mutableIntStateOf(0) }
+    LaunchedEffect(selectedGame.systemId, selectedGame.fileName, cheatsRefresh) {
+        val count =
+            if (!cheatsSupported) {
+                0
+            } else {
+                withContext(Dispatchers.IO) {
+                    CheatsStore(File(context.filesDir, "cheats"))
+                        .load(CheatsStore.keyFor(selectedGame.systemId, selectedGame.fileName))
+                        .count { it.enabled && CheatPolicy.isSupported(it.code, selectedGame.systemId) }
+                }
+            }
+        cheatsOn = count
+    }
+
     Column(
         modifier =
             Modifier
@@ -272,6 +302,18 @@ private fun ContextActionContent(
                     showCustomNameDialog = true
                 },
             )
+            if (cheatsSupported) {
+                ContextQuickTile(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    label = stringResource(id = R.string.game_context_menu_cheats),
+                    detail = if (cheatsOn > 0) stringResource(R.string.game_context_menu_cheats_on, cheatsOn) else null,
+                    icon = Icons.Default.Star,
+                    active = cheatsOn > 0,
+                    onClick = {
+                        cheatsLauncher.launch(CheatsActivity.intentFor(context, selectedGame))
+                    },
+                )
+            }
         }
 
         val cardShape = RoundedCornerShape(20.dp)
@@ -510,6 +552,7 @@ private fun ContextQuickTile(
     label: String,
     icon: ImageVector,
     active: Boolean = false,
+    detail: String? = null,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(18.dp)
@@ -545,9 +588,19 @@ private fun ContextQuickTile(
             lineHeight = 14.sp,
             color = ArcaduneColors.OnSurface,
             textAlign = TextAlign.Center,
-            maxLines = 2,
+            maxLines = if (detail == null) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (detail != null) {
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                lineHeight = 13.sp,
+                color = ArcaduneColors.Purple,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
+        }
     }
 }
 

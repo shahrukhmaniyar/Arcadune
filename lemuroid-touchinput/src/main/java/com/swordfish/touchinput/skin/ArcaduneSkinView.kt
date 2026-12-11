@@ -160,8 +160,8 @@ data class SkinCustomization(
             abs(screenScale - 1f) > 0.005f ||
                 abs(screenOffset.x) > 0.001f ||
                 abs(screenOffset.y) > 0.001f ||
-                screenScales.any { (_, s) -> abs(s - 1f) > 0.005f } ||
-                screenOffsets.any { (_, o) -> abs(o.x) > 0.001f || abs(o.y) > 0.001f }
+                screenScales.any { (i, s) -> i < OVERLAY_SCREEN_INDEX && abs(s - 1f) > 0.005f } ||
+                screenOffsets.any { (i, o) -> i < OVERLAY_SCREEN_INDEX && (abs(o.x) > 0.001f || abs(o.y) > 0.001f) }
 
     fun resetScreen(index: Int? = null): SkinCustomization =
         when (index) {
@@ -276,6 +276,9 @@ data class SkinCustomization(
         const val MAX_CONTROL_SCALE = 1.6f
         const val MIN_SCREEN_SCALE = 0.4f
         const val MAX_SCREEN_SCALE = 2.2f
+
+        /** The DS small screen floating over a stretched main screen: kept apart from the console's screens. */
+        const val OVERLAY_SCREEN_INDEX = 8
         const val MIN_BG_OFFSET = -1f
         const val MAX_BG_OFFSET = 1f
 

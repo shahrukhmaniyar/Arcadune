@@ -150,6 +150,9 @@
     <string name="cheats_add_code">Code</string>
     <string name="cheats_add_code_hint">Use the format your emulator expects, for example 0033:09 on NES</string>
     <string name="cheats_credit">Cheat library: libretro database (CC BY-SA 4.0)</string>
+    <string name="cheats_library_hint">The cheats you switch on here are used when the game starts. You can change them during the game from its menu too. Not every emulator supports cheats.</string>
+    <string name="game_context_menu_cheats">Cheats</string>
+    <string name="game_context_menu_cheats_on">%1$d on</string>
     <string name="cheats_too_long">Too long for the emulator, this cheat cannot be switched on</string>
     <string name="game_settings_only_this_game">Only for this game</string>
     <string name="game_settings_only_this_game_description">The settings below apply to this game only, other games keep the settings of the console</string>
@@ -355,6 +358,7 @@
 
     <string name="game_loader_error_gl_incompatible">This Core requires an OpenGL ES version which is not supported by your device.</string>
     <string name="game_loader_error_load_game">Something bad happened while loading your game. Make sure the ROM is supported by Arcadune and rescan your games.</string>
+    <string name="external_launch_not_in_library">This game is not in your Arcadune library yet. Add the folder it is in under Settings → Directory, wait for the scan to finish, then try again.</string>
     <string name="game_loader_error_save">Something bad happened with your save file. If the issue persists, try disabling auto-save.</string>
     <string name="game_loader_error_unsupported_architecture">This Core is not supported by your device.</string>
 
@@ -443,6 +447,13 @@
     <string name="screen_size_names_16_9">16:9</string>
     <string name="screen_size_names_3_2">3:2</string>
     <string name="screen_size_names_1_1">1:1</string>
+    <string name="settings_title_small_screen">Small screen</string>
+    <string name="small_screen_names_auto">Auto</string>
+    <string name="small_screen_names_bottom_right">Bottom right</string>
+    <string name="small_screen_names_top_right">Top right</string>
+    <string name="small_screen_names_bottom_left">Bottom left</string>
+    <string name="small_screen_names_top_left">Top left</string>
+    <string name="small_screen_names_hidden">Hidden</string>
 
     <string name="game_exit_question_title">Leave the game?</string>
     <string name="game_exit_question_message">Your in-game saves are kept. With Autosave on, Arcadune also saves right where you are.</string>

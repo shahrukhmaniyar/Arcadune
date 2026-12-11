@@ -11,6 +11,7 @@ import com.swordfish.lemuroid.common.math.Fraction
 import com.swordfish.lemuroid.lib.core.CoreVariablesManager
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.storage.cache.CacheCleaner
+import com.swordfish.touchinput.skin.SmallScreenCorner
 import dagger.Lazy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -60,6 +61,16 @@ class SettingsManager(private val context: Context, sharedPreferences: Lazy<Shar
             sharedPreferences.getBoolean(AudioSmoothing.preferenceKey(systemId), AudioSmoothing.DEFAULT_ON)
                 .asFlow()
                 .first()
+        }
+
+    /** Where the DS small screen floats when the DS is sideways on Stretch to fill (see SmallScreenCorner). */
+    suspend fun dsSmallScreen(): SmallScreenCorner =
+        withContext(Dispatchers.IO) {
+            SmallScreenCorner.fromKey(
+                sharedPreferences.getString(SmallScreenCorner.PREFERENCE_KEY, SmallScreenCorner.DEFAULT.key)
+                    .asFlow()
+                    .first(),
+            )
         }
 
     /** The screen size of [game]: its own one when it has settings of its own, otherwise the global one. */
