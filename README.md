@@ -2,7 +2,7 @@
 
 Arcadune is an open-source multi-system retro game emulator for Android built on Libretro. It combines console-authentic controller skins, 35 emulated systems across 52 Libretro cores, native RetroAchievements, portable save management, and a fast glassmorphic interface that works out of the box.
 
-**Website:** [arcadune.github.io](https://arcadune.github.io) · **Design & UX Breakdown:** [shahrukhmaniyar.com/arcadune](https://shahrukhmaniyar.com/arcadune)
+**Website:** [arcadune.github.io](https://arcadune.github.io)
 
 <p align="center">
   <img src="docs/screenshots/library.jpg" alt="Library with Favorites, Recently Played, console tabs and bottom search" width="23%">
