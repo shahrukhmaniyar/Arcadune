@@ -96,7 +96,6 @@
     <string name="setting_yabasanshiro_resolution_mode">Resolution</string>
     <string name="setting_yabasanshiro_frameskip">Frameskip</string>
     <string name="setting_yabasanshiro_force_hle_bios">Force HLE BIOS</string>
-    <string name="setting_yabasanshiro_polygon_mode">Polygon mode</string>
     <string name="setting_yabasanshiro_addon_cart">Addon cartridge</string>
 
     <string name="setting_picodrive_frameskip">Frameskip</string>

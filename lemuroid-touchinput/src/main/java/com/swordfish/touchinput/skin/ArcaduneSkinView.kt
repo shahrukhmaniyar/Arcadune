@@ -271,7 +271,7 @@ data class SkinCustomization(
     companion object {
         const val MIN_SIZE = 0.75f
         const val MAX_SIZE = 1.35f
-        const val MIN_OPACITY = 0.2f
+        const val MIN_OPACITY = 0.1f
         const val MIN_CONTROL_SCALE = 0.6f
         const val MAX_CONTROL_SCALE = 1.6f
         const val MIN_SCREEN_SCALE = 0.4f

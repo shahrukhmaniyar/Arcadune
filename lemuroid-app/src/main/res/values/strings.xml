@@ -140,7 +140,7 @@
     <string name="cheats_searching">Searching…</string>
     <string name="cheats_add">Add cheat</string>
     <string name="cheats_delete">Delete cheat</string>
-    <string name="cheats_empty">No cheats yet. Tap "Find cheats online" to look up this game, or add your own code.</string>
+    <string name="cheats_empty">No cheats yet. Tap "Find cheats online" to look up this game, import a .cht file, or add your own code.</string>
     <string name="cheats_take_effect_hint">Cheats switch on or off when you close this menu. A cheat that has already changed the game, such as extra lives, keeps that change until you restart the game. Not every emulator supports cheats.</string>
     <string name="cheats_found">Found %1$d new cheats</string>
     <string name="cheats_not_found">No cheats found for this game. You can add your own codes.</string>
@@ -149,6 +149,11 @@
     <string name="cheats_add_name">Name</string>
     <string name="cheats_add_code">Code</string>
     <string name="cheats_add_code_hint">Use the format your emulator expects, for example 0033:09 on NES</string>
+    <string name="cheats_import">Import file</string>
+    <string name="cheats_import_empty">No cheats found in this file. Pick a libretro .cht cheat file.</string>
+    <string name="cheats_import_failed">Could not read this file: %1$s</string>
+    <!-- Shown once when the sound keeps breaking up while a picture quality above the lowest is chosen. -->
+    <string name="game_toast_too_slow_for_resolution">This phone can\'t keep up with %1$s at %2$s, so the sound breaks up. Lower it in Menu > Settings for smooth sound.</string>
     <string name="cheats_credit">Cheat library: libretro database (CC BY-SA 4.0)</string>
     <string name="cheats_library_hint">The cheats you switch on here are used when the game starts. You can change them during the game from its menu too. Not every emulator supports cheats.</string>
     <string name="game_context_menu_cheats">Cheats</string>
@@ -459,6 +464,8 @@
     <string name="game_exit_question_message">Your in-game saves are kept. With Autosave on, Arcadune also saves right where you are.</string>
     <string name="game_exit_question_stay">Keep playing</string>
     <string name="game_exit_question_leave">Leave</string>
+    <string name="game_restart_question_title">Restart the game?</string>
+    <string name="game_restart_question_message">The game starts again from the beginning. Your in-game saves are kept, but anything since your last save is lost.</string>
     <string name="settings_title_confirm_exit">Ask before leaving a game</string>
     <string name="settings_description_confirm_exit">Back, the exit button and Main Menu ask first, so a stray tap won\'t end your game</string>
 

@@ -24,6 +24,14 @@ import java.util.zip.ZipOutputStream
 
 class GameSystemsAndScannerTest {
     @Test
+    fun `Sega CD has its own library page, apart from Genesis`() {
+        assertEquals(MetaSystemID.SEGACD, MetaSystemID.fromSystemID(SystemID.SEGACD))
+        assertEquals(MetaSystemID.GENESIS, MetaSystemID.fromSystemID(SystemID.GENESIS))
+        assertEquals(listOf(SystemID.SEGACD), MetaSystemID.SEGACD.systemIDs)
+        assertEquals(listOf(SystemID.GENESIS), MetaSystemID.GENESIS.systemIDs)
+    }
+
+    @Test
     fun `all 36 SystemIDs are registered in GameSystem and MetaSystemID with unique extensions`() {
         val allSystemIds = SystemID.values().toSet()
         assertEquals(36, allSystemIds.size)

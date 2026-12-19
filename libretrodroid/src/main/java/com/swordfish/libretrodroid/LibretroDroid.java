@@ -123,6 +123,9 @@ public class LibretroDroid {
     public static native void setAspectRatioOverride(float ratio);
     public static native void setAudioFilter(int mode);
 
+    /** How many times the sound ran dry since the game started: it climbs fast when the phone cannot keep up. */
+    public static native int getAudioDropoutCount();
+
     // Sound filters for setAudioFilter (they match Audio::FILTER_ in audio.h).
     public static final int AUDIO_FILTER_OFF = 0;
     public static final int AUDIO_FILTER_SMOOTH = 1;

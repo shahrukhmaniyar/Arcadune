@@ -296,7 +296,8 @@ internal fun GameMenuCoreOptionsScreen(
                             if (!hdMode.value) {
                                 ScreenFilterTile(
                                     context,
-                                    if (gameOnly.value) gameScreenFilterKey(game) else globalScreenFilterKey(context),
+                                    if (gameOnly.value) gameScreenFilterKey(game) else consoleScreenFilterKey(game),
+                                    settingsScreenFilter(context),
                                 ) { onOpenSetting(GameSettingSelection.DisplayFilter) }
                             }
                             if (ScreenSize.appliesTo(game.systemId)) {
@@ -389,8 +390,8 @@ private fun SettingChoicePage(
                     context,
                 ) { context.resources.getStringArray(R.array.pref_key_shader_filter_display_names).toList() }
             if (values.isEmpty()) return
-            val preferenceKey = if (gameOnly.value) gameScreenFilterKey(game) else globalScreenFilterKey(context)
-            val state = indexPreferenceState(preferenceKey, values.first(), values)
+            val preferenceKey = if (gameOnly.value) gameScreenFilterKey(game) else consoleScreenFilterKey(game)
+            val state = indexPreferenceState(preferenceKey, settingsScreenFilter(context), values)
             val icons = remember(values) { values.map(::screenFilterChoiceIcon) }
             GameMenuChoiceScreen(
                 title = stringResource(R.string.display_filter),
@@ -678,6 +679,21 @@ private fun optionDefaultValue(
 
 private fun globalScreenFilterKey(context: Context) = context.getString(R.string.pref_key_shader_filter)
 
+/**
+ * The Display filter for "All console games": each console keeps its own, so handhelds can stay on LCD while home
+ * consoles use CRT. A console that never had one picked uses the filter in Settings.
+ */
+private fun consoleScreenFilterKey(game: Game) = CoreVariablesManager.computeConsoleScreenFilterKey(game.systemId)
+
+/** The Display filter picked in Settings, used by consoles and games without one of their own. */
+private fun settingsScreenFilter(context: Context): String {
+    val values = context.resources.getStringArray(R.array.pref_key_shader_filter_values)
+    return SharedPreferencesHelper.getSharedPreferences(context.applicationContext)
+        .getString(globalScreenFilterKey(context), null)
+        ?.takeIf { it in values }
+        ?: values.firstOrNull().orEmpty()
+}
+
 private fun gameScreenFilterKey(game: Game) =
     CoreVariablesManager.computeGameScreenFilterKey(
         game.systemId,
@@ -712,7 +728,9 @@ private fun copySystemSettingsToGame(
     preferences.edit {
         putString(
             gameScreenFilterKey(game),
-            preferences.getString(globalScreenFilterKey(context), null) ?: filterValues.firstOrNull().orEmpty(),
+            preferences.getString(consoleScreenFilterKey(game), null)
+                ?: preferences.getString(globalScreenFilterKey(context), null)
+                ?: filterValues.firstOrNull().orEmpty(),
         )
         putString(
             gameScreenSizeKey(game),
@@ -752,6 +770,7 @@ private fun copySystemSettingsToGame(
 private fun ScreenFilterTile(
     context: Context,
     preferenceKey: String,
+    default: String,
     onClick: () -> Unit,
 ) {
     val values = remember(context) { context.resources.getStringArray(R.array.pref_key_shader_filter_values).toList() }
@@ -761,7 +780,7 @@ private fun ScreenFilterTile(
     ListSettingTile(
         title = stringResource(R.string.display_filter),
         items = items,
-        state = indexPreferenceState(preferenceKey, values.first(), values),
+        state = indexPreferenceState(preferenceKey, default, values),
         icon = Icons.Filled.ColorLens,
         onClick = onClick,
     )
@@ -918,7 +937,6 @@ private fun coreOptionIcon(
         key.contains("opera_swi_hle") -> Icons.Filled.DeveloperBoard
         key.contains("opera_nvram_storage") -> Icons.Filled.Storage
         key.contains("opera_cpu_overclock") || key.contains("overclk") -> Icons.Filled.Speed
-        key.contains("yabasanshiro_polygon_mode") -> Icons.Filled.ChangeHistory
         key.contains("yabasanshiro_addon_cart") -> Icons.Filled.Extension
         key.contains("reicast_alpha_sorting") -> Icons.Filled.Layers
         key.contains("reicast_threaded_rendering") || key.contains("armgba_threaded_video") ||

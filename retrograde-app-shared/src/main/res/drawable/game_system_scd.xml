@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="360"
+    android:viewportHeight="360">
+  <!-- Sega CD: a flat console with a disc on top. -->
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:fillType="evenOdd"
+      android:pathData="M70,150 H290 C302,150 312,160 312,172 V250 C312,262 302,272 290,272 H70 C58,272 48,262 48,250 V172 C48,160 58,150 70,150 Z M84,236 H132 V250 H84 Z M244,236 H276 V250 H244 Z M180,60 A70,40 0 1 1 179.9,60 Z M180,90 A18,10 0 1 0 180.1,90 Z"/>
+</vector>

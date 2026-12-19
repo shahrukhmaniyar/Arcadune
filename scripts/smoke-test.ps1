@@ -114,8 +114,20 @@ function Test-Settings([int]$w, [int]$h, [string]$orientation) {
 function Test-Game([int]$w, [int]$h) {
     Write-Host "== Game and pause menu"
     Start-App
-    & $Adb shell input swipe ($w * 0.85) ($h / 2) ($w * 0.15) ($h / 2) 250; Start-Sleep 2
-    $tile = Get-Nodes | Where-Object { $_.Y -gt ($h * 0.3) -and $_.Y -lt ($h * 0.8) -and $_.Text.Length -gt 3 } | Select-Object -First 1
+    # Pick the first game title below the page heading. The first pages (Favorites, Recently
+    # Played) can be empty, so move one page on until a page has a game, at most 5 times. A page
+    # with one row of games has its titles high up, so the search starts just under the heading.
+    $tile = $null
+    for ($page = 0; $page -lt 6 -and -not $tile; $page++) {
+        if ($page -gt 0) { & $Adb shell input swipe ($w * 0.85) ($h / 2) ($w * 0.15) ($h / 2) 250; Start-Sleep 2 }
+        $nodes = @(Get-Nodes)
+        $heading = $nodes | Where-Object { $_.Y -lt ($h * 0.12) -and $_.Text.Length -gt 1 } | Select-Object -First 1
+        $tile = $nodes | Where-Object {
+            $_.Y -gt ($h * 0.15) -and $_.Y -lt ($h * 0.8) -and $_.Text.Length -gt 3 -and
+                $_.Text -ne "Search games" -and -not $_.Text.StartsWith("Long-press") -and
+                (-not $heading -or $_.Text -ne $heading.Text)
+        } | Select-Object -First 1
+    }
     if (-not $tile) { $script:failures.Add("No game tile found (is a ROMs folder chosen?)"); return }
     & $Adb shell input swipe $tile.X $tile.Y $tile.X $tile.Y 900; Start-Sleep 2; Assert-NoCrash "long press"
     foreach ($action in @("Rename game")) { if (Tap $action) { Back } }
@@ -125,6 +137,13 @@ function Test-Game([int]$w, [int]$h) {
     if (-not $menu) { & $Adb shell input tap ([int]($w * 0.16)) ([int]($h * 0.91)); Start-Sleep 3 }
     foreach ($tileName in @("Save", "Load", "Achievements", "Cheats", "Fast-Forward", "Settings")) {
         if (Tap $tileName) { Back }
+    }
+    # Restart must ask first; "Keep playing" closes the question and leaves the game running.
+    if (Tap "Restart") {
+        if (-not (Get-Nodes | Where-Object { $_.Text -eq "Restart the game?" })) {
+            $script:failures.Add("Restart did not ask 'Restart the game?' first")
+        }
+        [void](Tap "Keep playing")
     }
     Back; Back
 }

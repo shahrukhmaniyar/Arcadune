@@ -84,11 +84,41 @@ fun BaseGameScreen(
  */
 @Composable
 fun ExitQuestion(onAnswer: (leave: Boolean) -> Unit) {
+    GameQuestion(
+        title = stringResource(R.string.game_exit_question_title),
+        message = stringResource(R.string.game_exit_question_message),
+        stayLabel = stringResource(R.string.game_exit_question_stay),
+        goLabel = stringResource(R.string.game_exit_question_leave),
+        onAnswer = onAnswer,
+    )
+}
+
+/** "Restart the game?": asked before the game menu's Restart, which loses anything not saved. */
+@Composable
+fun RestartQuestion(onAnswer: (restart: Boolean) -> Unit) {
+    GameQuestion(
+        title = stringResource(R.string.game_restart_question_title),
+        message = stringResource(R.string.game_restart_question_message),
+        stayLabel = stringResource(R.string.game_exit_question_stay),
+        goLabel = stringResource(R.string.game_menu_restart),
+        onAnswer = onAnswer,
+    )
+}
+
+/** A yes/no question over the game, by touch or with a gamepad (A says yes, B or Back says no). */
+@Composable
+private fun GameQuestion(
+    title: String,
+    message: String,
+    stayLabel: String,
+    goLabel: String,
+    onAnswer: (go: Boolean) -> Unit,
+) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     ArcaduneDialog(
         onDismissRequest = { onAnswer(false) },
-        title = { Text(text = stringResource(R.string.game_exit_question_title)) },
+        title = { Text(text = title) },
         maxWidth = 400.dp,
         scrollable = false,
         modifier =
@@ -111,20 +141,20 @@ fun ExitQuestion(onAnswer: (leave: Boolean) -> Unit) {
                 },
         dismissButton = {
             ArcadunePillButton(
-                label = stringResource(R.string.game_exit_question_stay),
+                label = stayLabel,
                 onClick = { onAnswer(false) },
             )
         },
         confirmButton = {
             ArcadunePillButton(
-                label = stringResource(R.string.game_exit_question_leave),
+                label = goLabel,
                 highlighted = true,
                 onClick = { onAnswer(true) },
             )
         },
     ) {
         Text(
-            text = stringResource(R.string.game_exit_question_message),
+            text = message,
             style = MaterialTheme.typography.bodyMedium,
             color = ArcaduneColors.OnSurfaceDim,
         )

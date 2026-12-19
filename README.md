@@ -30,6 +30,18 @@ Arcadune is an open-source multi-system retro game emulator for Android built on
 
 Both editions share the same package ID (`io.github.shahrukhmaniyar.arcadune`), so you can install either one on top of the other without losing your library, saves, or settings. All releases are available on the [Releases page](https://github.com/shahrukhmaniyar/Arcadune/releases). Arcadune requires Android 6.0 or newer and includes built-in update checks under **Settings > Updates**.
 
+## What's New in 1.2.0
+
+- **Sega Saturn games now show their picture:** they showed a black screen with the default emulator.
+- **Sega CD has its own library page,** apart from Genesis.
+- **Import `.cht` cheat files** from the Cheats screen.
+- **Buttons can go down to 10% opacity** in Edit Controls.
+- **Display filter for each console,** so handhelds can stay on LCD and home consoles on CRT.
+- **A hint when the phone can't keep up** at a high resolution, naming the setting to lower.
+- **Restart asks first,** on the phone and on TV.
+- **Covers stay put** when Android clears app caches, for example after copying a lot of games.
+- **Saturn BIOS files are recognised** correctly.
+
 ## What's New in 1.1.9
 
 - **Open games from other frontends:** ZNeko, ES-DE, Pegasus and Daijisho can start games in Arcadune (the game also has to be in your Arcadune library).

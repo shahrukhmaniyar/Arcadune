@@ -740,6 +740,13 @@ JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setAudioFi
     LibretroDroid::getInstance().setAudioFilter(mode);
 }
 
+JNIEXPORT jint JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getAudioDropoutCount(
+        JNIEnv* env,
+        jclass obj
+) {
+    return LibretroDroid::getInstance().getAudioDropoutCount();
+}
+
 JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setScreenRegions(
     JNIEnv* env,
     jclass /*obj*/,

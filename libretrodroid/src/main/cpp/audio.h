@@ -118,7 +118,8 @@ private:
     bool fadingOut = false;
     float heldLeft = 0.0f;
     float heldRight = 0.0f;
-    int32_t dropoutCount = 0;
+    // Read by the app to spot a game the phone cannot run at full speed (see getDropoutCount).
+    std::atomic<int32_t> dropoutCount { 0 };
     // Silent after a dropout until the buffer is back at half its size (see onAudioReady).
     bool refilling = false;
     // The buffer was made smaller: skip the extra sound at the next fade (see shrinkBufferWhenSteady).
@@ -133,6 +134,10 @@ private:
 
     // Optional filter for cores that play their system's raw sound (see setFilter).
     std::atomic<int> filterMode { FILTER_OFF };
+public:
+    /** How many times the sound ran dry since the game started. */
+    int32_t getDropoutCount() const { return dropoutCount.load(); }
+private:
     float smoothingCoefficient = 0.0f;
     float smoothedLeft = 0.0f;
     float smoothedRight = 0.0f;

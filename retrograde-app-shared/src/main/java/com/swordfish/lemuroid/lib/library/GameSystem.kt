@@ -2228,10 +2228,9 @@ data class GameSystem(
                                         "yabasanshiro_force_hle_bios",
                                         R.string.setting_yabasanshiro_force_hle_bios,
                                     ),
-                                    ExposedSetting(
-                                        "yabasanshiro_polygon_mode",
-                                        R.string.setting_yabasanshiro_polygon_mode,
-                                    ),
+                                    // No Polygon mode: its tessellation choices froze the whole app as soon as a
+                                    // game started (Sega Rally on a Galaxy A50s), with no way back into the menu.
+                                    // A choice saved before is no longer read, so those games start again.
                                     ExposedSetting(
                                         "yabasanshiro_addon_cart",
                                         R.string.setting_yabasanshiro_addon_cart,

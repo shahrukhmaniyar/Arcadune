@@ -37,11 +37,13 @@ object CoverUtils {
     }
 
     fun buildImageLoader(applicationContext: Context): ImageLoader {
+        val coversDirectory = coversDirectory(applicationContext)
+        moveCoversOutOfCacheOnce(applicationContext, coversDirectory)
         cacheCleanupScope.launch { clearOldLargeCoversOnce(applicationContext) }
         return ImageLoader.Builder(applicationContext)
             .diskCache {
                 DiskCache.Builder()
-                    .directory(applicationContext.cacheDir.resolve("image_cache"))
+                    .directory(coversDirectory)
                     .maxSizeBytes(MAX_DISK_CACHE_BYTES)
                     .build()
             }
@@ -78,6 +80,28 @@ object CoverUtils {
             .memoryCachePolicy(CachePolicy.ENABLED)
             .respectCacheHeaders(false)
             .build()
+    }
+
+    /**
+     * Covers are kept in the app's own storage, not in its cache folder: Android empties app caches when the
+     * phone runs low on space (for example right after copying hundreds of games), and every cover of every
+     * console then had to download again. The "no backup" folder keeps them out of the phone backup (25 MB per
+     * app), which they could fill on their own. The size is still capped by [MAX_DISK_CACHE_BYTES].
+     */
+    private fun coversDirectory(context: Context) = context.noBackupFilesDir.resolve("covers")
+
+    /** Covers saved before they moved out of the cache folder are moved over once, so they don't download again. */
+    private fun moveCoversOutOfCacheOnce(
+        context: Context,
+        coversDirectory: java.io.File,
+    ) {
+        if (coversDirectory.exists()) return
+        val old = context.cacheDir.resolve("image_cache")
+        // Without the marker the old folder may still hold full-size covers; clearOldLargeCoversOnce deletes it.
+        val oldCoversAreSmall = context.cacheDir.resolve("image_cache_small_v1").exists()
+        if (old.isDirectory && oldCoversAreSmall) {
+            runCatching { old.renameTo(coversDirectory) }
+        }
     }
 
     /**

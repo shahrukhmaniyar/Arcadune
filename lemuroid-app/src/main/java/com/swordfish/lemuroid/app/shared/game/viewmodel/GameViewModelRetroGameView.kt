@@ -23,6 +23,7 @@ import com.swordfish.lemuroid.lib.core.CoreVariablesManager
 import com.swordfish.lemuroid.lib.game.GameLoader
 import com.swordfish.lemuroid.lib.game.GameLoaderError
 import com.swordfish.lemuroid.lib.game.GameLoaderException
+import com.swordfish.lemuroid.lib.library.ExposedSetting
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -349,6 +350,57 @@ class GameViewModelRetroGameView(
         owner.launchOnState(Lifecycle.State.RESUMED) {
             initializeRumbleFlow()
         }
+
+        owner.launchOnState(Lifecycle.State.RESUMED) {
+            watchForSlowResolution()
+        }
+    }
+
+    // The resolution hint is shown once per game launch, see watchForSlowResolution.
+    private var slowResolutionHintShown = false
+
+    /**
+     * When the picture quality is set above the lowest and the sound keeps running dry, the phone cannot draw the
+     * game at full speed (Ape Escape at 3x and up on a Galaxy A50s): no sound setting helps, a lower resolution does.
+     * Says so once, naming the setting, instead of leaving the player with broken sound.
+     */
+    private suspend fun watchForSlowResolution() {
+        if (slowResolutionHintShown) return
+        val setting = systemCoreConfig.exposedSettings.firstOrNull { it.key in RESOLUTION_SETTINGS } ?: return
+        val retroGameView = retroGameViewFlow()
+        // Give the game time to load: a dropout or two while it starts is normal.
+        delay(SLOW_CHECK_START_DELAY)
+        val window = ArrayDeque<Int>()
+        while (!slowResolutionHintShown) {
+            window.addLast(retroGameView.getAudioDropoutCount())
+            if (window.size > SLOW_CHECK_WINDOW_STEPS + 1) window.removeFirst()
+            val dropouts = window.last() - window.first()
+            val windowFull = window.size > SLOW_CHECK_WINDOW_STEPS
+            if (windowFull && dropouts >= SLOW_CHECK_DROPOUTS && retroGameView.frameSpeed == 1) {
+                val value = raisedResolution(setting)
+                if (value != null) {
+                    slowResolutionHintShown = true
+                    sideEffects.showToast(
+                        appContext.getString(
+                            R.string.game_toast_too_slow_for_resolution,
+                            appContext.getString(setting.titleId),
+                            appContext.getString(value.titleId),
+                        ),
+                    )
+                }
+                window.clear()
+            }
+            delay(SLOW_CHECK_STEP)
+        }
+    }
+
+    /** The chosen value of [setting] when it is above its lowest choice, otherwise null. */
+    private suspend fun raisedResolution(setting: ExposedSetting): ExposedSetting.Value? {
+        val chosen =
+            coreVariablesManager.getOptionsForCore(system.id, systemCoreConfig, currentGame)
+                .firstOrNull { it.key == setting.key }?.value ?: return null
+        val index = setting.values.indexOfFirst { it.key == chosen }
+        return if (index > 0) setting.values[index] else null
     }
 
     private suspend fun initializeCoreVariablesFlow() {
@@ -629,6 +681,23 @@ class GameViewModelRetroGameView(
                 "melonds_screen_layout1" to ("top-bottom" to "top-bottom"),
                 "desmume_screens_layout" to ("top/bottom" to "top/bottom"),
             )
+
+        /** Picture quality settings whose first choice is the lowest; a higher one can be too much for a phone. */
+        private val RESOLUTION_SETTINGS =
+            setOf(
+                "swanstation_GPU_ResolutionScale",
+                "beetle_psx_internal_resolution",
+                "ppsspp_internal_resolution",
+                "citra_resolution_factor",
+                "reicast_internal_resolution",
+                "yabasanshiro_resolution_mode",
+            )
+        private val SLOW_CHECK_START_DELAY = 20.seconds
+        private val SLOW_CHECK_STEP = 2.seconds
+
+        // Five dropouts within ten seconds: a phone that keeps up has none or one.
+        private const val SLOW_CHECK_WINDOW_STEPS = 5
+        private const val SLOW_CHECK_DROPOUTS = 5
 
         val RESTART_ONLY_VARIABLES =
             setOf(

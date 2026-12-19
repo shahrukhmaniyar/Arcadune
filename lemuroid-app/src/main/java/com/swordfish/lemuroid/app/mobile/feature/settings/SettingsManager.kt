@@ -37,7 +37,10 @@ class SettingsManager(private val context: Context, sharedPreferences: Lazy<Shar
             context.resources.getStringArray(R.array.pref_key_shader_filter_values).first(),
         )
 
-    /** The screen filter of [game]: its own one when it has settings of its own, otherwise the global one. */
+    /**
+     * The screen filter of [game]: its own one when it has settings of its own, otherwise its console's one
+     * (picked in the game menu for "All console games"), otherwise the one in Settings.
+     */
     suspend fun screenFilter(game: Game): String =
         withContext(Dispatchers.IO) {
             val hasOwnSettings =
@@ -50,7 +53,16 @@ class SettingsManager(private val context: Context, sharedPreferences: Lazy<Shar
                     .getString(CoreVariablesManager.computeGameScreenFilterKey(game.systemId, game.fileName), "")
                     .asFlow()
                     .first()
-            if (hasOwnSettings && own.isNotEmpty()) own else screenFilter()
+            val console =
+                sharedPreferences
+                    .getString(CoreVariablesManager.computeConsoleScreenFilterKey(game.systemId), "")
+                    .asFlow()
+                    .first()
+            when {
+                hasOwnSettings && own.isNotEmpty() -> own
+                console.isNotEmpty() -> console
+                else -> screenFilter()
+            }
         }
 
     suspend fun screenSize() = stringPreference(R.string.pref_key_screen_size, "original")

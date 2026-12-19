@@ -1324,6 +1324,10 @@ void LibretroDroid::setAudioFilter(int mode) {
     }
 }
 
+int LibretroDroid::getAudioDropoutCount() {
+    return audio ? audio->getDropoutCount() : 0;
+}
+
 void LibretroDroid::setAspectRatioOverride(float ratio) {
     aspectRatioOverride = ratio;
     refreshAspectRatio();

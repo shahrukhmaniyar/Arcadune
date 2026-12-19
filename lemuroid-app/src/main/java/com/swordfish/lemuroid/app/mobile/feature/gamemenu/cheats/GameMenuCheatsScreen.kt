@@ -1,6 +1,8 @@
 package com.swordfish.lemuroid.app.mobile.feature.gamemenu.cheats
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.Icon
@@ -73,6 +76,10 @@ fun GameMenuCheatsScreen(
     val achievementsState by RetroAchievementsSessionHolder.state.collectAsState()
     val hardcoreActive = achievementsState.hardcoreActive || achievementsState.hardcoreTransitionInProgress
     val context = LocalContext.current
+    val importLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) viewModel.importFile(uri)
+        }
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -104,22 +111,22 @@ fun GameMenuCheatsScreen(
                     .fillMaxSize()
                     .padding(horizontal = 16.dp),
         ) {
+            ArcadunePillButton(
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                label =
+                    stringResource(
+                        if (state.downloading) R.string.cheats_searching else R.string.cheats_find_online,
+                    ),
+                icon = Icons.Filled.Search,
+                highlighted = true,
+                enabled = !state.downloading && !hardcoreActive,
+                height = 46.dp,
+                onClick = { viewModel.findCheatsOnline() },
+            )
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                ArcadunePillButton(
-                    modifier = Modifier.weight(1.25f),
-                    label =
-                        stringResource(
-                            if (state.downloading) R.string.cheats_searching else R.string.cheats_find_online,
-                        ),
-                    icon = Icons.Filled.Search,
-                    highlighted = true,
-                    enabled = !state.downloading && !hardcoreActive,
-                    height = 46.dp,
-                    onClick = { viewModel.findCheatsOnline() },
-                )
                 ArcadunePillButton(
                     modifier = Modifier.weight(1f),
                     label = stringResource(R.string.cheats_add),
@@ -127,6 +134,15 @@ fun GameMenuCheatsScreen(
                     enabled = !hardcoreActive,
                     height = 46.dp,
                     onClick = onOpenAddCheat,
+                )
+                ArcadunePillButton(
+                    modifier = Modifier.weight(1f),
+                    label = stringResource(R.string.cheats_import),
+                    icon = Icons.Filled.FileOpen,
+                    enabled = !hardcoreActive,
+                    height = 46.dp,
+                    // .cht files have no file type of their own, so every file is offered.
+                    onClick = { importLauncher.launch(arrayOf("*/*")) },
                 )
             }
 

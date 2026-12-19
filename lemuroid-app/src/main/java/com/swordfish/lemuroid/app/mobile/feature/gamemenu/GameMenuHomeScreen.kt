@@ -75,6 +75,7 @@ import com.swordfish.lemuroid.app.shared.GameMenuContract
 import com.swordfish.lemuroid.app.shared.achievements.AchievementSessionStatus
 import com.swordfish.lemuroid.app.shared.achievements.RetroAchievementsSessionHolder
 import com.swordfish.lemuroid.app.shared.game.ExitQuestion
+import com.swordfish.lemuroid.app.shared.game.RestartQuestion
 import com.swordfish.lemuroid.app.utils.android.settings.booleanPreferenceState
 import com.swordfish.lemuroid.lib.achievements.RetroAchievementsPreferences
 import kotlin.reflect.KFunction1
@@ -94,6 +95,7 @@ fun GameMenuHomeScreen(
     val achState by RetroAchievementsSessionHolder.state.collectAsState()
     var showEnableHardcoreDialog by rememberSaveable { mutableStateOf(false) }
     var showExitQuestion by rememberSaveable { mutableStateOf(false) }
+    var showRestartQuestion by rememberSaveable { mutableStateOf(false) }
     val confirmExit = booleanPreferenceState(stringResource(R.string.pref_key_confirm_exit), true)
     val quit = { onResult { putExtra(GameMenuContract.RESULT_QUIT, true) } }
     val hardcoreApproved = RetroAchievementsPreferences.isHardcoreApproved()
@@ -283,7 +285,8 @@ fun GameMenuHomeScreen(
                             stringResource(R.string.game_menu_restart),
                             painterResource(R.drawable.ic_menu_restart),
                         ) {
-                            onResult { putExtra(GameMenuContract.RESULT_RESET, true) }
+                            // Restarting loses everything since the last save, so it asks first.
+                            showRestartQuestion = true
                         }
                         if (gameMenuRequest.numDisks > 1) {
                             MenuTile(
@@ -344,6 +347,13 @@ fun GameMenuHomeScreen(
         ExitQuestion(onAnswer = { leave ->
             showExitQuestion = false
             if (leave) quit()
+        })
+    }
+
+    if (showRestartQuestion) {
+        RestartQuestion(onAnswer = { restart ->
+            showRestartQuestion = false
+            if (restart) onResult { putExtra(GameMenuContract.RESULT_RESET, true) }
         })
     }
 

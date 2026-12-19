@@ -442,7 +442,7 @@ oboe::DataCallbackResult Audio::onAudioReady(oboe::AudioStream *oboeStream, void
                     // for a minute.
                     growBufferAfterUnderrun(oboeStream->getSampleRate());
                     dropoutCount++;
-                    LOGI("Sound buffer empty, faded out (%d times this game)", dropoutCount);
+                    LOGI("Sound buffer empty, faded out (%d times this game)", dropoutCount.load());
                 }
             }
             for (int32_t k = 0; k < numFrames; k++) {

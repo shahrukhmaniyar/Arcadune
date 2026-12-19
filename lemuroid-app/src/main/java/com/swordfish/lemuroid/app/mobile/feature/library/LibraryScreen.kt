@@ -1210,7 +1210,8 @@ private fun pageIcon(page: LibraryViewModel.Page): Int =
                 MetaSystemID.GB, MetaSystemID.GBC -> R.drawable.ic_console_gb
                 MetaSystemID.GBA, MetaSystemID.GG, MetaSystemID.NGP, MetaSystemID.WS -> R.drawable.ic_console_gba
                 MetaSystemID.NDS, MetaSystemID.NINTENDO_3DS -> R.drawable.ic_console_ds
-                MetaSystemID.GENESIS, MetaSystemID.SATURN, MetaSystemID.SEGA32X -> R.drawable.ic_console_genesis
+                MetaSystemID.GENESIS, MetaSystemID.SEGACD, MetaSystemID.SATURN, MetaSystemID.SEGA32X ->
+                    R.drawable.ic_console_genesis
                 MetaSystemID.PSX, MetaSystemID.DREAMCAST -> R.drawable.ic_console_psx
                 MetaSystemID.PSP, MetaSystemID.LYNX -> R.drawable.ic_console_psp
                 MetaSystemID.ARCADE,

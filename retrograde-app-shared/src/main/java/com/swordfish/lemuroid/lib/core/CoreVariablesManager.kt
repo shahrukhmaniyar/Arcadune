@@ -132,6 +132,13 @@ class CoreVariablesManager(private val sharedPreferences: Lazy<SharedPreferences
             fileName: String,
         ): String = "${computeGamePrefix(systemID, fileName)}#enabled"
 
+        /**
+         * The screen filter chosen for every game of one console (String, one of the screen filter values).
+         * When it is not set, the console uses the one in Settings.
+         */
+        fun computeConsoleScreenFilterKey(systemID: String): String =
+            "${computeSharedPreferencesPrefix(systemID)}#screen_filter"
+
         /** The screen filter chosen for one game (String, one of the screen filter values). */
         fun computeGameScreenFilterKey(
             systemID: String,

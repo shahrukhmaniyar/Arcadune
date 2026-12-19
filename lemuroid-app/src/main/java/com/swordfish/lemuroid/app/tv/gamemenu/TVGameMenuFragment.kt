@@ -201,6 +201,18 @@ class TVGameMenuFragment(
     }
 
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
+        // Restarting loses everything since the last save, so it asks first, as on the phone.
+        if (preference.key == "pref_game_reset") {
+            AlertDialog.Builder(requireContext())
+                .setTitle(R.string.game_restart_question_title)
+                .setMessage(R.string.game_restart_question_message)
+                .setNegativeButton(R.string.game_exit_question_stay, null)
+                .setPositiveButton(R.string.game_menu_restart) { _, _ ->
+                    GameMenuHelper.onPreferenceTreeClicked(activity, preference)
+                }
+                .show()
+            return true
+        }
         if (GameMenuHelper.onPreferenceTreeClicked(activity, preference)) {
             return true
         }

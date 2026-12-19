@@ -359,7 +359,7 @@ class BiosManager(private val directoriesManager: DirectoriesManager) {
                     "AF5828FDFF51384F99B3C4926BE27762",
                     "Sega Saturn BIOS (Optional on YabaSanshiro)",
                     SystemID.SATURN,
-                    "F90F0089",
+                    "2ABA43C2",
                     "saturn_bios.bin",
                 ),
                 Bios(
@@ -423,7 +423,7 @@ class BiosManager(private val directoriesManager: DirectoriesManager) {
                     "85EC9CA47D8F6807718151CBCCA8B964",
                     "Sega Saturn JP BIOS (Required for Beetle Saturn JP)",
                     SystemID.SATURN,
-                    "F90F0089",
+                    "224B752C",
                     "sega_101.bin",
                 ),
                 Bios(
@@ -431,7 +431,7 @@ class BiosManager(private val directoriesManager: DirectoriesManager) {
                     "3240872C70984B6CBFDA1586CAB68DBE",
                     "Sega Saturn US/EU BIOS (Required for Beetle Saturn US/EU)",
                     SystemID.SATURN,
-                    "4BE1D5AB",
+                    "4AFCF0FA",
                     "mpr-17933.bin",
                 ),
                 Bios(

@@ -77,6 +77,26 @@ void FramebufferRenderer::initializeBuffers() {
     }
 
     framebuffers = std::move(newPasses);
+    if (framebuffer != nullptr && framebuffer->framebuffer != 0) {
+        // Some cores (YabaSanshiro) ask for the framebuffer once and keep drawing into it. A new framebuffer
+        // here left them drawing into the old one, and the screen stayed black. The new picture memory is
+        // put into the framebuffer the core already has, so its number never changes.
+        unsigned int keptName = framebuffer->framebuffer;
+        glBindFramebuffer(GL_FRAMEBUFFER, keptName);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, newFramebuffer->texture, 0);
+        if (newFramebuffer->depth.has_value()) {
+            glFramebufferRenderbuffer(
+                GL_FRAMEBUFFER,
+                stencil ? GL_DEPTH_STENCIL_ATTACHMENT : GL_DEPTH_ATTACHMENT,
+                GL_RENDERBUFFER,
+                newFramebuffer->depth.value()
+            );
+        }
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glDeleteFramebuffers(1, &newFramebuffer->framebuffer);
+        newFramebuffer->framebuffer = keptName;
+        framebuffer->framebuffer = 0;
+    }
     ES3Utils::deleteFramebuffer(std::move(framebuffer));
     framebuffer = std::move(newFramebuffer);
     builtWidth = width;
