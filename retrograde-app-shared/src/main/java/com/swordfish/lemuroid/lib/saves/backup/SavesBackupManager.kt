@@ -6,8 +6,10 @@ import androidx.documentfile.provider.DocumentFile
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
+import com.swordfish.lemuroid.lib.storage.SavesStorageLocation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 import java.text.SimpleDateFormat
@@ -54,6 +56,54 @@ class SavesBackupManager(
                 savesDirectory = directoriesManager.getSavesDirectory(),
                 statesDirectory = directoriesManager.getStatesDirectory(),
             ).also { cachedStats = it }
+        }
+
+    fun savesStorageLocation(): SavesStorageLocation = directoriesManager.getSavesStorageLocation()
+
+    fun isSdCardAvailable(): Boolean = directoriesManager.isSavesStorageLocationAvailable(SavesStorageLocation.SD_CARD)
+
+    fun savesDirectoryFor(location: SavesStorageLocation): File = directoriesManager.getSavesDirectoryFor(location)
+
+    /**
+     * Moves every in-game save to [location] and remembers the choice. Returns what was moved.
+     * [customFolder] is required when [location] is [SavesStorageLocation.CUSTOM].
+     * The old saves folder is left as a timestamped backup when the destination already had files.
+     */
+    suspend fun changeSavesStorageLocation(
+        location: SavesStorageLocation,
+        customFolder: File? = null,
+    ): SavesStorageMigrator.Result =
+        withContext(Dispatchers.IO) {
+            val current = directoriesManager.getSavesStorageLocation()
+            val target =
+                when (location) {
+                    SavesStorageLocation.CUSTOM -> {
+                        val folder = customFolder ?: directoriesManager.getCustomSavesDirectory()
+                        if (folder == null) throw IOException("No custom folder chosen")
+                        if (!folder.isDirectory && !folder.mkdirs()) {
+                            throw IOException("Cannot create ${folder.absolutePath}")
+                        }
+                        if (!folder.canWrite()) throw IOException("Cannot write to ${folder.absolutePath}")
+                        folder
+                    }
+                    else -> {
+                        if (!directoriesManager.isSavesStorageLocationAvailable(location)) {
+                            throw IOException("No SD card detected")
+                        }
+                        directoriesManager.getSavesDirectoryFor(location)
+                    }
+                }
+            val source = directoriesManager.getSavesDirectory()
+            if (source.absolutePath == target.absolutePath) {
+                return@withContext SavesStorageMigrator.Result(0, 0L, null)
+            }
+            SavesStorageMigrator.move(source, target).also {
+                if (location == SavesStorageLocation.CUSTOM) {
+                    directoriesManager.setCustomSavesDirectory(target.absolutePath)
+                }
+                directoriesManager.setSavesStorageLocation(location)
+                cachedStats = null
+            }
         }
 
     /** Writes a backup to [destination]. Returns the number of files in it. */

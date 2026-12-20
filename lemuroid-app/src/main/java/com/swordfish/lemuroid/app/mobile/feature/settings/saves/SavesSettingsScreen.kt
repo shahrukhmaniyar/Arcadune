@@ -2,7 +2,11 @@ package com.swordfish.lemuroid.app.mobile.feature.settings.saves
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.Settings
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderSpecial
@@ -67,6 +72,7 @@ import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLin
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.saves.backup.SavesBackupManager
 import com.swordfish.lemuroid.lib.saves.backup.SavesStorageInspector
+import com.swordfish.lemuroid.lib.storage.SavesStorageLocation
 
 private enum class SingleGamePickerMode {
     EXPORT,
@@ -83,6 +89,10 @@ fun SavesSettingsScreen(
     var activePickerMode by remember { mutableStateOf<SingleGamePickerMode?>(null) }
     var pendingGameAction by remember { mutableStateOf<SavesSettingsViewModel.GameSaveOption?>(null) }
     var pendingGameImport by remember { mutableStateOf<Pair<SavesSettingsViewModel.GameSaveOption, Uri>?>(null) }
+    var showLocationDialog by remember { mutableStateOf(false) }
+    var showAllFilesAccessDialog by remember { mutableStateOf(false) }
+    var pendingCustomFolder by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
@@ -135,6 +145,40 @@ fun SavesSettingsScreen(
                 }
             }
         }
+    val customFolderLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) {
+                val folder = SavesTreeUriPath.toFile(context, uri)
+                if (folder != null) {
+                    viewModel.selectCustomSavesFolder(folder)
+                } else {
+                    Toast
+                        .makeText(context, R.string.saves_storage_location_custom_unsupported, Toast.LENGTH_LONG)
+                        .show()
+                }
+            }
+        }
+    val allFilesAccessLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            val granted = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()
+            if (pendingCustomFolder) {
+                pendingCustomFolder = false
+                if (granted) {
+                    customFolderLauncher.launch(null)
+                } else {
+                    Toast
+                        .makeText(context, R.string.saves_storage_location_all_files_denied, Toast.LENGTH_LONG)
+                        .show()
+                }
+            }
+        }
+    val pickCustomFolder = {
+        if (Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()) {
+            showAllFilesAccessDialog = true
+        } else {
+            customFolderLauncher.launch(null)
+        }
+    }
 
     val exportableGames = remember(uiState.singleGameOptions) { uiState.singleGameOptions.filter { it.hasSave } }
 
@@ -149,6 +193,16 @@ fun SavesSettingsScreen(
             SaveStorageCard(
                 stats = uiState.stats,
                 summary = viewModel.formatStorageSummary(uiState.stats),
+            )
+        }
+
+        item(key = "storage_location") {
+            SaveLocationCard(
+                location = uiState.savesLocation,
+                sdCardAvailable = uiState.sdCardAvailable,
+                customPath = uiState.customSavesPath,
+                enabled = !uiState.isBusy,
+                onClick = { showLocationDialog = true },
             )
         }
 
@@ -179,6 +233,62 @@ fun SavesSettingsScreen(
                         arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"),
                     )
                 },
+            )
+        }
+    }
+
+    if (showLocationDialog) {
+        SaveLocationPickerDialog(
+            current = uiState.savesLocation,
+            internalPath = uiState.internalSavesPath,
+            sdCardPath = uiState.sdCardSavesPath,
+            customPath = uiState.customSavesPath,
+            onDismiss = { showLocationDialog = false },
+            onSelect = { location ->
+                showLocationDialog = false
+                viewModel.selectSavesStorageLocation(location)
+            },
+            onSelectCustom = {
+                showLocationDialog = false
+                pickCustomFolder()
+            },
+        )
+    }
+
+    if (showAllFilesAccessDialog) {
+        ArcaduneDialog(
+            onDismissRequest = { showAllFilesAccessDialog = false },
+            icon = Icons.Filled.Warning,
+            title = { Text(text = stringResource(id = R.string.saves_storage_location_all_files_title)) },
+            dismissButton = {
+                ArcadunePillButton(
+                    label = stringResource(id = R.string.cancel),
+                    onClick = { showAllFilesAccessDialog = false },
+                )
+            },
+            confirmButton = {
+                ArcadunePillButton(
+                    label = stringResource(id = R.string.saves_storage_location_all_files_open_settings),
+                    highlighted = true,
+                    onClick = {
+                        showAllFilesAccessDialog = false
+                        pendingCustomFolder = true
+                        val appSettings =
+                            Intent(
+                                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                Uri.parse("package:${context.packageName}"),
+                            )
+                        val fallback = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                        runCatching { allFilesAccessLauncher.launch(appSettings) }
+                            .onFailure { allFilesAccessLauncher.launch(fallback) }
+                    },
+                )
+            },
+        ) {
+            Text(
+                text = stringResource(id = R.string.saves_storage_location_all_files_message),
+                style = MaterialTheme.typography.bodyMedium,
+                color = ArcaduneColors.OnSurfaceDim,
             )
         }
     }
@@ -276,6 +386,153 @@ private fun SaveStorageCard(
             modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 14.dp),
         )
     }
+}
+
+@Composable
+private fun SaveLocationCard(
+    location: SavesStorageLocation,
+    sdCardAvailable: Boolean,
+    customPath: String?,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    LemuroidCardSettingsGroup(
+        title = { Text(text = stringResource(id = R.string.saves_storage_location_title)) },
+    ) {
+        LemuroidSettingsMenuLink(
+            icon = { ArcaduneIconBadge(icon = Icons.Filled.Save) },
+            enabled = enabled,
+            title = { Text(text = stringResource(id = R.string.saves_storage_location_row_title)) },
+            subtitle = { Text(text = saveLocationLabel(location, sdCardAvailable, customPath)) },
+            onClick = onClick,
+        )
+    }
+}
+
+@Composable
+private fun saveLocationLabel(
+    location: SavesStorageLocation,
+    sdCardAvailable: Boolean,
+    customPath: String?,
+): String =
+    when {
+        location == SavesStorageLocation.SD_CARD && !sdCardAvailable ->
+            stringResource(id = R.string.saves_storage_location_sd_card_missing)
+        location == SavesStorageLocation.SD_CARD -> stringResource(id = R.string.saves_storage_location_sdcard)
+        location == SavesStorageLocation.CUSTOM && customPath != null ->
+            stringResource(
+                id = R.string.saves_storage_location_custom_current,
+                SavesStorageInspector.formatDisplayPath(customPath),
+            )
+        location == SavesStorageLocation.CUSTOM ->
+            stringResource(id = R.string.saves_storage_location_custom_unavailable)
+        else -> stringResource(id = R.string.saves_storage_location_internal)
+    }
+
+@Composable
+private fun SaveLocationPickerDialog(
+    current: SavesStorageLocation,
+    internalPath: String,
+    sdCardPath: String?,
+    customPath: String?,
+    onDismiss: () -> Unit,
+    onSelect: (SavesStorageLocation) -> Unit,
+    onSelectCustom: () -> Unit,
+) {
+    ArcaduneDialog(
+        onDismissRequest = onDismiss,
+        icon = Icons.Filled.Save,
+        title = { Text(text = stringResource(id = R.string.saves_storage_location_dialog_title)) },
+        dismissButton = {
+            ArcadunePillButton(
+                label = stringResource(id = R.string.cancel),
+                onClick = onDismiss,
+            )
+        },
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(id = R.string.saves_storage_location_dialog_message),
+                style = MaterialTheme.typography.bodySmall,
+                color = ArcaduneColors.OnSurfaceDim,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            SaveLocationOption(
+                label = stringResource(id = R.string.saves_storage_location_internal),
+                path = SavesStorageInspector.formatDisplayPath(internalPath),
+                selected = current == SavesStorageLocation.INTERNAL,
+                enabled = true,
+                onClick = { if (current != SavesStorageLocation.INTERNAL) onSelect(SavesStorageLocation.INTERNAL) },
+            )
+            SaveLocationOption(
+                label = stringResource(id = R.string.saves_storage_location_sdcard),
+                path =
+                    sdCardPath?.let { SavesStorageInspector.formatDisplayPath(it) }
+                        ?: stringResource(id = R.string.saves_storage_location_sd_card_unavailable),
+                selected = current == SavesStorageLocation.SD_CARD,
+                enabled = sdCardPath != null,
+                onClick = { if (current != SavesStorageLocation.SD_CARD) onSelect(SavesStorageLocation.SD_CARD) },
+            )
+            SaveLocationOption(
+                label = stringResource(id = R.string.saves_storage_location_custom),
+                path =
+                    customPath?.let { SavesStorageInspector.formatDisplayPath(it) }
+                        ?: stringResource(id = R.string.saves_storage_location_custom_hint),
+                selected = current == SavesStorageLocation.CUSTOM,
+                enabled = true,
+                onClick = onSelectCustom,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SaveLocationOption(
+    label: String,
+    path: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(enabled = enabled, onClick = onClick),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        leadingContent = {
+            ArcaduneIconBadge(
+                icon = Icons.Filled.Save,
+                tint = if (selected) ArcaduneColors.Purple else ArcaduneColors.OnSurfaceDim,
+            )
+        },
+        headlineContent = {
+            Text(
+                text = label,
+                color = if (enabled) ArcaduneColors.OnSurface else ArcaduneColors.OnSurfaceDim,
+            )
+        },
+        supportingContent = {
+            Text(
+                text = path,
+                color = ArcaduneColors.OnSurfaceDim,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        trailingContent =
+            if (selected) {
+                {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = ArcaduneColors.Purple,
+                    )
+                }
+            } else {
+                null
+            },
+    )
 }
 
 @Composable

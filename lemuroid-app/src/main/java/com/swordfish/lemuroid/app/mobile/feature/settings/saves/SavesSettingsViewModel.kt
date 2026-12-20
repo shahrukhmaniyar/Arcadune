@@ -17,6 +17,7 @@ import com.swordfish.lemuroid.lib.saves.backup.SavesArchive
 import com.swordfish.lemuroid.lib.saves.backup.SavesBackupManager
 import com.swordfish.lemuroid.lib.saves.backup.SavesStorageInspector
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
+import com.swordfish.lemuroid.lib.storage.SavesStorageLocation
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -29,10 +30,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
+import java.io.File
 class SavesSettingsViewModel(
     private val appContext: Context,
-    directoriesManager: DirectoriesManager,
+    private val directoriesManager: DirectoriesManager,
     private val savesManager: SavesManager,
     private val retrogradeDb: RetrogradeDatabase,
 ) : ViewModel() {
@@ -57,6 +58,11 @@ class SavesSettingsViewModel(
         val stats: SavesStorageInspector.SavesStorageStats,
         val singleGameOptions: List<GameSaveOption> = emptyList(),
         val isBusy: Boolean = false,
+        val savesLocation: SavesStorageLocation = SavesStorageLocation.INTERNAL,
+        val sdCardAvailable: Boolean = false,
+        val internalSavesPath: String = "",
+        val sdCardSavesPath: String? = null,
+        val customSavesPath: String? = null,
     )
 
     private val savesBackupManager = SavesBackupManager(appContext, directoriesManager, savesManager)
@@ -65,6 +71,11 @@ class SavesSettingsViewModel(
             State(
                 stats = savesBackupManager.initialOrCachedStats(),
                 singleGameOptions = cachedSingleGameOptions.orEmpty(),
+                savesLocation = directoriesManager.getSavesStorageLocation(),
+                sdCardAvailable = savesBackupManager.isSdCardAvailable(),
+                internalSavesPath = savesBackupManager.savesDirectoryFor(SavesStorageLocation.INTERNAL).absolutePath,
+                sdCardSavesPath = sdCardSavesPath(),
+                customSavesPath = directoriesManager.getCustomSavesDirectory()?.absolutePath,
             ),
         )
     val uiState: StateFlow<State> = _uiState.asStateFlow()
@@ -95,8 +106,50 @@ class SavesSettingsViewModel(
                 current.copy(
                     stats = stats ?: current.stats,
                     singleGameOptions = options ?: current.singleGameOptions,
+                    savesLocation = directoriesManager.getSavesStorageLocation(),
+                    sdCardAvailable = savesBackupManager.isSdCardAvailable(),
+                    internalSavesPath = savesBackupManager.savesDirectoryFor(SavesStorageLocation.INTERNAL).absolutePath,
+                    sdCardSavesPath = sdCardSavesPath(),
+                    customSavesPath = directoriesManager.getCustomSavesDirectory()?.absolutePath,
                 )
             }
+        }
+    }
+
+    private fun sdCardSavesPath(): String? =
+        if (savesBackupManager.isSdCardAvailable()) {
+            savesBackupManager.savesDirectoryFor(SavesStorageLocation.SD_CARD).absolutePath
+        } else {
+            null
+        }
+
+    fun selectSavesStorageLocation(location: SavesStorageLocation) {
+        if (!HardcorePolicy.canMutateSaveFilesExternally(GameProcessLock.isHeldByAnotherProcess(appContext))) {
+            Toast.makeText(appContext, R.string.game_process_another_game_running, Toast.LENGTH_LONG).show()
+            return
+        }
+        runSaveOperation("Failed to change save location", R.string.saves_storage_location_failed) {
+            val result = savesBackupManager.changeSavesStorageLocation(location)
+            appContext.resources.getQuantityString(
+                R.plurals.saves_storage_location_moved,
+                result.movedFiles,
+                result.movedFiles,
+            )
+        }
+    }
+
+    fun selectCustomSavesFolder(folder: File) {
+        if (!HardcorePolicy.canMutateSaveFilesExternally(GameProcessLock.isHeldByAnotherProcess(appContext))) {
+            Toast.makeText(appContext, R.string.game_process_another_game_running, Toast.LENGTH_LONG).show()
+            return
+        }
+        runSaveOperation("Failed to change save location", R.string.saves_storage_location_failed) {
+            val result = savesBackupManager.changeSavesStorageLocation(SavesStorageLocation.CUSTOM, folder)
+            appContext.resources.getQuantityString(
+                R.plurals.saves_storage_location_moved,
+                result.movedFiles,
+                result.movedFiles,
+            )
         }
     }
 
